@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { useParams } from "react-router-dom";
-import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { Loader2, XCircle } from "lucide-react";
 import { CLIENT_FIELDS, EMPTY_FORM, formBranchesFrom, todayIso } from "@/components/branch/ConsultationFormSheets";
-import { ClientFormStages, ClientThankYou } from "@/components/branch/ClientFormStages";
+import { ClientAlreadySubmitted, ClientFormStages, ClientThankYou } from "@/components/branch/ClientFormStages";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -70,7 +70,7 @@ export const ClientConsultationFormPage = () => {
   }
   if (state === "invalid") return <Notice icon={XCircle} tone="text-rose-500" title="Link not valid" text="This form link is not valid. Please ask the clinic for a new one." />;
   if (state === "done") return <ClientThankYou />;
-  if (state === "submitted") return <Notice icon={CheckCircle2} tone="text-emerald-500" title="Already submitted" text="This form has already been filled. Contact the clinic if you need to change anything." />;
+  if (state === "submitted") return <ClientAlreadySubmitted testId="client-consult-form-submitted" />;
 
   return <ClientFormStages form={form} branches={branches} sending={sending} error={error} onSubmit={submit} />;
 };

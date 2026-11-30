@@ -667,34 +667,45 @@ export const ClientFormStages = ({ form, branches: liveBranches, sending = false
   );
 };
 
-/** After the last step: a 680 x 280 card, blue top strip, the thank-you on the left, a faded logo on the right. */
-export const ClientThankYou = () => (
-  <div className="flex min-h-screen items-center justify-center bg-[#eef1f8] px-4" data-testid="client-consult-form-done">
+/** A 680 x 280 card: the message on the left, the logo on the right. Used for Thank You and Already submitted. */
+export const ClientNoticeCard = ({ title, titleCls = "sm:text-[54px]", testId, children }) => (
+  <div className="flex min-h-screen items-center justify-center bg-[#eef1f8] px-4" data-testid={testId}>
     <div
       className="relative flex w-full max-w-[680px] flex-col overflow-hidden rounded-[16px] bg-white shadow-xl sm:h-[280px]"
       data-testid="client-thanks-card"
     >
-      <div className="h-3 shrink-0" style={{ background: BLUE }} />
       {/* The PNG carries wide padding, so the box is large; the mark itself is ~165px. */}
       <img
         src="/logo-icon-192.png"
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute -right-[63px] top-[calc(50%+6px)] hidden h-[350px] w-[350px] -translate-y-1/2 select-none object-contain opacity-[0.34] sm:block"
+        className="pointer-events-none absolute -right-[63px] top-1/2 hidden h-[350px] w-[350px] -translate-y-1/2 select-none object-contain sm:block"
       />
       <div className="relative flex flex-1 flex-col justify-center px-7 py-8 sm:px-11 sm:py-0">
         <p className="text-[22px] font-bold leading-tight text-black sm:text-[28px]">
           Fitsiomax <span style={{ color: "rgb(26 162 231 / 76%)" }}>OS</span>
         </p>
-        <p className="mt-3 text-[40px] font-extrabold leading-none tracking-tight sm:text-[54px]" style={{ color: "rgb(25, 135, 84)" }}>
-          Thank You<span style={{ color: "#f97316" }}>!</span>
+        <p className={`mt-3 text-[40px] font-extrabold leading-none tracking-tight ${titleCls}`} style={{ color: "#198754" }}>
+          {title}
         </p>
-        <p className="mt-5 text-[16px] leading-[1.45] text-slate-600 sm:text-[19px]">
-          Your details have been submitted successfully.
-          <br />
-          Our team will get in touch with you shortly.
-        </p>
+        <p className="mt-5 text-[16px] leading-[1.45] text-slate-600 sm:max-w-[440px] sm:text-[19px]">{children}</p>
       </div>
     </div>
   </div>
+);
+
+/** After the last step. */
+export const ClientThankYou = () => (
+  <ClientNoticeCard title="Thank You!" testId="client-consult-form-done">
+    Your details have been submitted successfully.
+    <br />
+    Our team will get in touch with you shortly.
+  </ClientNoticeCard>
+);
+
+/** The link was already used. */
+export const ClientAlreadySubmitted = ({ testId }) => (
+  <ClientNoticeCard title="Already submitted" titleCls="sm:text-[44px]" testId={testId}>
+    This form has already been filled. Contact the clinic if you need to change anything.
+  </ClientNoticeCard>
 );
