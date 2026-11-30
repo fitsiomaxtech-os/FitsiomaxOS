@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DatabaseBackup, Download, FileUp, HeartPulse, Loader2, RefreshCw, ShieldCheck, Upload, Users, Database, X } from "lucide-react";
+import { DatabaseBackup, Download, FileUp, HeartPulse, Loader2, RefreshCw, Upload, Users, Database, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
@@ -151,14 +151,6 @@ export const DeveloperBackup = ({ devPassword, onRefused }) => {
 
   return (
     <div className="space-y-5" data-testid="developer-backup">
-      <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-xs text-amber-800">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-        <p>
-          No login credentials go out or come in — no passwords, OTP, 2FA, tokens, staff login emails or Client Portal
-          logins. Files still hold personal data (phone, address, Aadhaar, PAN, bank, medical notes): store them safely.
-        </p>
-      </div>
-
       <Card data-testid="backup-download-card">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
           <CardTitle className="flex items-center gap-2 text-base">
@@ -200,12 +192,9 @@ export const DeveloperBackup = ({ devPassword, onRefused }) => {
                     <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${s.tone}`}>
                       <Icon className="h-5 w-5" />
                     </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-800">
-                        {s.title} <span className="ml-1 text-xs font-medium tabular-nums text-slate-400">{summary ? s.stat(summary) : "…"}</span>
-                      </p>
-                      <p className="text-xs text-slate-500">{s.items}</p>
-                    </div>
+                    <p className="min-w-0 text-sm font-semibold text-slate-800">
+                      {s.title} <span className="ml-1 text-xs font-medium tabular-nums text-slate-400">{summary ? s.stat(summary) : "…"}</span>
+                    </p>
                   </div>
                   <Button
                     size="sm"
@@ -244,7 +233,7 @@ export const DeveloperBackup = ({ devPassword, onRefused }) => {
             <span className="text-sm font-semibold text-slate-700">
               {checking ? "Reading file…" : file ? file.name : "Choose or drop a backup file"}
             </span>
-            <span className="text-xs text-slate-500">.zip (CSV / JSON / Excel inside) · .json · .csv · .xlsx — up to 500 MB</span>
+            <span className="text-xs text-slate-500">.zip · .json · .csv · .xlsx</span>
           </button>
           <input
             ref={inputRef}
@@ -254,12 +243,6 @@ export const DeveloperBackup = ({ devPassword, onRefused }) => {
             onChange={(e) => pick(e.target.files?.[0])}
             data-testid="backup-upload-input"
           />
-          <p className="text-xs text-slate-500">
-            Merge only: rows are matched by their id and updated, new rows are added, nothing is deleted. A CSV / Excel sheet is
-            matched to its table by file or sheet name (e.g. <span className="font-mono">employees.csv</span>, <span className="font-mono">patients.csv</span>).
-            Logins are never created; existing ones only get name / branch updates.
-          </p>
-
           {report && (
             <div className="space-y-3" data-testid="backup-report">
               <p className="text-sm font-semibold text-slate-800">
