@@ -132,7 +132,7 @@ function SlotPicker({ session, days, onPick, onClose, onBooked }) {
   const [fillTime, setFillTime] = useState(""); // "HH:MM" — the time Fill lays down
   const [skipSundays, setSkipSundays] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [sessionMinutes, setSessionMinutes] = useState(FALLBACK_SESSION_MINUTES);
+  const [storeSessionMinutes, setSessionMinutes] = useState(FALLBACK_SESSION_MINUTES);
   const [cursor, setCursor] = useState(() => {
     const d = new Date();
     return { y: d.getFullYear(), m: d.getMonth() };
@@ -163,6 +163,10 @@ function SlotPicker({ session, days, onPick, onClose, onBooked }) {
     return () => { cancelled = true; };
   }, []);
 
+  // The physio's own Treatment Session Duration first, as the assign Slot Picker reads it;
+  // the store's only when they have none. Reading the store alone showed a 1 h physio's
+  // slots as 9:00 to 9:30.
+  const sessionMinutes = Number(calendar?.slot_duration) || storeSessionMinutes;
   const capacity = calendar?.slot_capacity || 1;
   const today = useMemo(localToday, []);
 
@@ -211,9 +215,20 @@ function SlotPicker({ session, days, onPick, onClose, onBooked }) {
       if (attendance[d]) continue;
       (map[d] = map[d] || []).push(t);
     }
-    Object.values(map).forEach((times) => times.sort());
+    // Cut at the session length, as the assign Slot Picker does: a day opened at 30
+    // minutes for a 1 h physio offers 9:00, 10:00 … and never two overlapping times.
+    const step = Math.max(5, Number(sessionMinutes) || FALLBACK_SESSION_MINUTES);
+    Object.keys(map).forEach((d) => {
+      let free = -Infinity;
+      map[d] = [...new Set(map[d])].sort().filter((t) => {
+        const at = toMinutes(t);
+        if (at < free) return false;
+        free = at + step;
+        return true;
+      });
+    });
     return map;
-  }, [calendar, today, courseEndDate, attendance]);
+  }, [calendar, today, courseEndDate, attendance, sessionMinutes]);
 
   const seatsTaken = useCallback((slot) => calendar?.occupancy?.[slot] || 0, [calendar]);
 
