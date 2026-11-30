@@ -2795,9 +2795,9 @@ const ConsultationSlotPicker = ({ branchId, leadId, value, onChange, currentCons
                 type="text"
                 inputMode="numeric"
                 maxLength={2}
-                placeholder="7"
+                placeholder="12"
                 value={clock.h}
-                onChange={(e) => setClockPart({ h: e.target.value.replace(/\D/g, "").slice(0, 2) })}
+                onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 2); setClockPart({ h: v }); if (v.length === 2 || /^[2-9]$/.test(v)) e.target.closest("[data-testid$='time-entry']")?.querySelectorAll("input")[1]?.focus(); }}
                 className="h-10 w-14 rounded-md border-2 border-slate-200 text-center text-base font-bold text-slate-800 outline-none focus:border-sky-400"
                 data-testid={`${testPrefix}-hour`}
               />
@@ -2806,9 +2806,10 @@ const ConsultationSlotPicker = ({ branchId, leadId, value, onChange, currentCons
                 type="text"
                 inputMode="numeric"
                 maxLength={2}
-                placeholder="15"
+                placeholder="00"
                 value={clock.m}
                 onChange={(e) => setClockPart({ m: e.target.value.replace(/\D/g, "").slice(0, 2) })}
+                onKeyDown={(e) => { if (e.key === "Backspace" && !e.currentTarget.value) e.currentTarget.closest("[data-testid$='time-entry']")?.querySelectorAll("input")[0]?.focus(); }}
                 className="h-10 w-14 rounded-md border-2 border-slate-200 text-center text-base font-bold text-slate-800 outline-none focus:border-sky-400"
                 data-testid={`${testPrefix}-minute`}
               />

@@ -590,9 +590,9 @@ export function PreSalesAppointmentDialog({ lead, branchId: ownBranchId = "", br
                         type="text"
                         inputMode="numeric"
                         maxLength={2}
-                        placeholder="7"
+                        placeholder="12"
                         value={time.h}
-                        onChange={(e) => setClock({ h: e.target.value.replace(/\D/g, "").slice(0, 2) })}
+                        onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 2); setClock({ h: v }); if (v.length === 2 || /^[2-9]$/.test(v)) e.target.closest("[data-testid$='time-entry']")?.querySelectorAll("input")[1]?.focus(); }}
                         className="h-12 w-16 rounded-[4px] border border-slate-200 text-center text-xl font-bold text-slate-800 outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400"
                         data-testid="presales-appt-hour"
                       />
@@ -601,9 +601,10 @@ export function PreSalesAppointmentDialog({ lead, branchId: ownBranchId = "", br
                         type="text"
                         inputMode="numeric"
                         maxLength={2}
-                        placeholder="15"
+                        placeholder="00"
                         value={time.m}
                         onChange={(e) => setClock({ m: e.target.value.replace(/\D/g, "").slice(0, 2) })}
+                onKeyDown={(e) => { if (e.key === "Backspace" && !e.currentTarget.value) e.currentTarget.closest("[data-testid$='time-entry']")?.querySelectorAll("input")[0]?.focus(); }}
                         className="h-12 w-16 rounded-[4px] border border-slate-200 text-center text-xl font-bold text-slate-800 outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400"
                         data-testid="presales-appt-minute"
                       />
