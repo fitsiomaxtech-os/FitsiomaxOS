@@ -3,7 +3,6 @@ import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import {
   Activity,
   ArrowDownUp,
-  FileArchive,
   BadgeIndianRupee,
   BarChart3,
   Briefcase,
@@ -94,7 +93,6 @@ const MarketingBoard = lazyWithRetry(() => import("@/components/marketing/Market
 const PreSalesCRM = lazyWithRetry(() => import("@/components/PreSalesCRM").then((m) => ({ default: m.PreSalesCRM })));
 const DashboardBoard = lazyWithRetry(() => import("@/components/DashboardBoard").then((m) => ({ default: m.DashboardBoard })));
 const PipelineStageManagement = lazyWithRetry(() => import("@/components/PipelineStageManagement").then((m) => ({ default: m.PipelineStageManagement })));
-const DataExportPanel = lazyWithRetry(() => import("@/components/DataExportPanel").then((m) => ({ default: m.DataExportPanel })));
 const PastDataImportExport = lazyWithRetry(() => import("@/components/pastData/PastDataImportExport").then((m) => ({ default: m.PastDataImportExport })));
 const HRBoard = lazyWithRetry(() => import("@/components/hr/HRBoard").then((m) => ({ default: m.HRBoard })));
 const HumanResourceBoard = lazyWithRetry(() => import("@/components/hr/HumanResourceBoard").then((m) => ({ default: m.HumanResourceBoard })));
@@ -347,12 +345,11 @@ const SUPER_ADMIN_TABS = [
 // (setSuperAdminView("stages")) keeps working without knowing Settings exists.
 // Import/Export is Past Data's sheets (PastDataImportExport), reachable here without
 // opening the Past Data Entry branch board.
-const SETTINGS_SUB_VIEWS = ["marketing", "stages", "import_export", "data_export"];
+const SETTINGS_SUB_VIEWS = ["marketing", "stages", "import_export"];
 const SETTINGS_SUB_TABS = [
   { key: "marketing", label: "Marketing Source", icon: Megaphone },
   { key: "stages", label: "Workflow Roots", icon: Activity },
   { key: "import_export", label: "Import/Export", icon: ArrowDownUp },
-  { key: "data_export", label: "Data Export", icon: FileArchive },
 ];
 const isSuperAdminTabActive = (view, key) => (key === "settings" ? SETTINGS_SUB_VIEWS.includes(view) : view === key);
 
@@ -1580,7 +1577,6 @@ export const CRMPage = ({ auth, onLogout }) => {
             {superAdminView === "marketing" && <MarketingBoard branches={branches} leading={settingsSubTabs} />}
             {superAdminView === "stages" && <PipelineStageManagement leading={settingsSubTabs} />}
             {superAdminView === "import_export" && <PastDataImportExport leading={settingsSubTabs} />}
-            {superAdminView === "data_export" && <DataExportPanel leading={settingsSubTabs} />}
           </div>
         )}
 

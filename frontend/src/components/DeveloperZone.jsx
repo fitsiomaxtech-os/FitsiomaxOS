@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, EyeOff, Lock, Palette, PanelTopClose, Trash2, Wallet, X } from "lucide-react";
+import { AlertTriangle, DatabaseBackup, EyeOff, Lock, Palette, PanelTopClose, Trash2, Wallet, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -24,6 +24,7 @@ import { DEVELOPER_PAYMENT_MODES, PAYMENT_MODE_NAMES, setHiddenPaymentModes } fr
 import { setHiddenFeatures } from "@/lib/featureVisibility";
 import { useDevZone, closeDevZone, lockDevZone } from "@/lib/devZone";
 import { ThemeAppearanceCard } from "@/components/ThemeAppearanceCard";
+import { DeveloperBackup } from "@/components/DeveloperBackup";
 
 // The five tenders the OS collects in, plus Partial Payment, as the Payment Modes tab lists
 // them -- under the names every picker in the OS uses (PAYMENT_MODE_NAMES). Partial is a plan
@@ -137,13 +138,14 @@ const HIDE_TAB_GROUPS = [
   },
 ];
 
-// The five pages inside the zone, all behind the same developer password.
+// The six pages inside the zone, all behind the same developer password.
 const SUB_TABS = [
   { key: "hide_features", label: "Features", icon: EyeOff, tone: "text-amber-600", activeBg: "bg-amber-50" },
   { key: "hide_tab", label: "Hide Tab", icon: PanelTopClose, tone: "text-teal-600", activeBg: "bg-teal-50" },
   { key: "payment_modes", label: "Payment Modes", icon: Wallet, tone: "text-sky-600", activeBg: "bg-sky-50" },
   { key: "theme", label: "Appearance", icon: Palette, tone: "text-violet-600", activeBg: "bg-violet-50" },
   { key: "danger", label: "Danger Zone", icon: AlertTriangle, tone: "text-red-600", activeBg: "bg-red-50" },
+  { key: "backup", label: "Backup", icon: DatabaseBackup, tone: "text-emerald-600", activeBg: "bg-emerald-50" },
 ];
 
 /**
@@ -160,7 +162,8 @@ const SUB_TABS = [
  */
 export const DeveloperZone = () => {
   const { password: devPassword, open } = useDevZone();
-  const [subTab, setSubTab] = useState("danger");
+  // Opens on Features, the first tab, rather than straight onto the resets.
+  const [subTab, setSubTab] = useState("hide_features");
 
   const [resetting, setResetting] = useState(false);
   const [resettingPayments, setResettingPayments] = useState(false);
@@ -607,6 +610,8 @@ export const DeveloperZone = () => {
       </div>
 
       <div className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6">
+        {subTab === "backup" && <DeveloperBackup devPassword={devPassword} onRefused={resetFailed} />}
+
         {subTab === "danger" && (
           <Card className="border-red-200" data-testid="danger-zone-card">
             <CardHeader>

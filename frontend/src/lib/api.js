@@ -1402,12 +1402,18 @@ export const setPastDataSheetBranch = async (sheetId, branchId) => (
 // An archived (already disconnected) sheet taken off the list for good.
 export const deletePastDataArchived = async (sheetId) => (await api.delete(`/past-data/archived/${sheetId}`)).data;
 
-// Settings > Data Export: Staff and Patients data as one ZIP (CSV + JSON per table), with
-// every login credential and Client Portal account left out server side. Super Admin only.
-export const getDataExportSummary = async () => (await api.get("/data-export/summary")).data;
-export const downloadDataExport = async (scope) => {
-  const res = await api.get("/data-export/download", { params: { scope }, responseType: "blob", timeout: 0 });
+// Developer Access > Backup: Staff and Patients data down as ZIP / Excel / JSON, and back up
+// from any of those (merge, nothing deleted). No login credentials either way. Behind the
+// developer password, like every Danger Zone call.
+export const getDataExportSummary = async (password) => (await api.get("/data-export/summary", { headers: developerHeaders(password) })).data;
+export const downloadDataExport = async (password, scope, format = "zip") => {
+  const res = await api.get("/data-export/download", { params: { scope, format }, headers: developerHeaders(password), responseType: "blob", timeout: 0 });
   const cd = res.headers?.["content-disposition"] || "";
   const m = /filename="?([^";]+)"?/i.exec(cd);
-  return { blob: res.data, filename: m ? m[1] : `Fitsiomax_${scope}_Data.zip` };
+  return { blob: res.data, filename: m ? m[1] : `Fitsiomax_${scope}_Data.${format}` };
+};
+export const restoreDataBackup = async (password, file, dryRun) => {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  return (await api.post("/data-export/restore", form, { params: { dry_run: dryRun }, headers: developerHeaders(password), timeout: 0 })).data;
 };
