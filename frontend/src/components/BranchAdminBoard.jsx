@@ -49,7 +49,7 @@ import {
   Building2,
   ArrowDown,
   ArrowUp,
-  Download, FileSpreadsheet, Menu, LayoutGrid, CalendarClock, MessageSquareText, Ban, Lock, MapPin, MessageCircle,
+  Download, FileSpreadsheet, Menu, LayoutGrid, CalendarClock, MessageSquareText, Ban, Lock, MapPin, MessageCircle, Link2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -121,6 +121,7 @@ import { SumaiyaConsultationsPanel } from "@/components/branch/SumaiyaConsultati
 import { ActivityCarePanel } from "@/components/branch/ActivityCarePanel";
 import { MyProfilePage } from "@/components/MyProfilePage";
 import { CreateLeadModal, LEAD_DATA_FIELDS } from "@/components/CreateLeadModal";
+import { LeadFormShareDialog } from "@/components/branch/LeadFormShareDialog";
 import { serviceTypeTitle } from "@/lib/serviceTypes";
 import { LeadEditModal } from "@/components/LeadEditModal";
 import { MilkCalendar, MilkDateInput, MilkTimeInput } from "@/components/ui/milk-calendar";
@@ -1154,6 +1155,8 @@ export const BranchAdminBoard = ({ branchId, embedded = false, branchPicker = nu
   // the rows on screen come from ConsultationsBoard, which needs telling separately.
   const [refreshTick, setRefreshTick] = useState(0);
   const [showCreateLead, setShowCreateLead] = useState(false);
+  // Leads toolbar > Share link: the Add New Lead form as a one-time link for the patient.
+  const [showLeadLink, setShowLeadLink] = useState(false);
   // Ticked rows in the leads table, and the confirm dialog they feed. A Set because this
   // is asked "is this row ticked" once per row on every render, and 2,000 rows against an
   // array is 2,000 scans of it.
@@ -3027,6 +3030,20 @@ export const BranchAdminBoard = ({ branchId, embedded = false, branchPicker = nu
                 <UserPlus className="h-4 w-4 max-sm:h-3.5 max-sm:w-3.5" />
               </Button>
             )}
+            {/* Branch Leads only, between Create Lead and Pull from Sheet: the Add New Lead
+                form as a fresh one-time link to WhatsApp to the patient. From sm up; on a
+                phone it is in the Settings gear's menu, the row being full there. */}
+            {!onConsultationTab && (
+              <Button
+                onClick={() => setShowLeadLink(true)}
+                title="Share New Lead form link"
+                aria-label="Share New Lead form link"
+                className="hidden h-10 w-10 shrink-0 bg-violet-600 p-0 hover:bg-violet-700 sm:inline-flex"
+                data-testid="branch-share-lead-link-btn"
+              >
+                <Link2 className="h-4 w-4" />
+              </Button>
+            )}
             <PullFromSheetButton
               onPulled={() => { loadBoard(); setRefreshTick((n) => n + 1); }}
               notConnectedHint="Google Sheets isn't connected yet — ask your Super Admin to connect it."
@@ -3074,6 +3091,13 @@ export const BranchAdminBoard = ({ branchId, embedded = false, branchPicker = nu
                     <DropdownMenuItem onSelect={() => setShowCreateLead(true)} className="gap-2.5 py-2 sm:hidden" data-testid="branch-toolbar-settings-menu-add-lead">
                       <UserPlus aria-hidden className="h-4 w-4 shrink-0 text-sky-600" />
                       <span className="min-w-0 flex-1 truncate text-sm text-slate-800">Add New Lead</span>
+                    </DropdownMenuItem>
+                  )}
+                  {/* The phone's copy of the Leads row's Share link button. */}
+                  {activeView === "pipeline" && (
+                    <DropdownMenuItem onSelect={() => setShowLeadLink(true)} className="gap-2.5 py-2 sm:hidden" data-testid="branch-toolbar-settings-menu-lead-link">
+                      <Link2 aria-hidden className="h-4 w-4 shrink-0 text-violet-600" />
+                      <span className="min-w-0 flex-1 truncate text-sm text-slate-800">Share New Lead Link</span>
                     </DropdownMenuItem>
                   )}
                 </DropdownMenuContent>
@@ -3917,6 +3941,14 @@ export const BranchAdminBoard = ({ branchId, embedded = false, branchPicker = nu
             : armPractice === "physio" ? PHYSIO_FORM_QUESTIONS : []}
           onClose={() => setShowCreateLead(false)}
           onSaved={loadBoard}
+        />
+      )}
+
+      {showLeadLink && (
+        <LeadFormShareDialog
+          branchId={branchId}
+          department={ARM_DEPARTMENT[armPractice] || null}
+          onClose={() => setShowLeadLink(false)}
         />
       )}
 

@@ -32,6 +32,7 @@ const PatientPortalPage = lazyWithRetry(() => import("@/pages/PatientPortalPage"
 const TestimonialsPage = lazyWithRetry(() => import("@/pages/TestimonialsPage").then((m) => ({ default: m.TestimonialsPage })));
 const LegalPage = lazyWithRetry(() => import("@/pages/LegalPage").then((m) => ({ default: m.LegalPage })));
 const ClientConsultationFormPage = lazyWithRetry(() => import("@/pages/ClientConsultationFormPage").then((m) => ({ default: m.ClientConsultationFormPage })));
+const ClientLeadFormPage = lazyWithRetry(() => import("@/pages/ClientLeadFormPage").then((m) => ({ default: m.ClientLeadFormPage })));
 const EmailUpdateNotice = lazyWithRetry(() => import("@/components/EmailUpdateNotice").then((m) => ({ default: m.EmailUpdateNotice })));
 
 /**
@@ -153,6 +154,8 @@ function App() {
           <Route path="/testimonials" element={<TestimonialsPage />} />
           {/* The patient's own Consultation Form link (Branch Admin > Settings > Consultation Form). */}
           <Route path="/consult-form/:token" element={<ClientConsultationFormPage />} />
+          {/* The patient's own New Lead link (Branch Admin > Leads toolbar > Share link). */}
+          <Route path="/lead-form/:token" element={<ClientLeadFormPage />} />
           {/* Public whether signed in or not: Google sign-in and Meta lead forms both need a
               link anybody can open. */}
           <Route path="/terms" element={<LegalPage kind="terms" />} />

@@ -337,6 +337,9 @@ export const shareConsultationForm = async (branchId, id) => (await api.post(`/b
 // One lead's form to read (Consultation popup > Progression): { saved, client_status, fields }.
 export const leadConsultationReport = async (leadId) => (await api.get(`/leads/${leadId}/consultation-report`)).data;
 export const consultationFormLink = (token) => `${window.location.origin}/consult-form/${token}`;
+// Branch Admin > Leads toolbar: a fresh one-time link to the Add New Lead form, for the patient.
+export const createLeadFormLink = async (branchId, department) => (await api.post("/lead-form-links", { branch_id: branchId || null, department: department || null })).data;
+export const leadFormLink = (token) => `${window.location.origin}/lead-form/${token}`;
 // `mine` narrows the board to the consultations booked to the caller — what My
 // Consultation needs and what Operations, reading a whole branch, must not send.
 // `headChief` narrows it to the consultations booked to a Super Admin instead — Branch

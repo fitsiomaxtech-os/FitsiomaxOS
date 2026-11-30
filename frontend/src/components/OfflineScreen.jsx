@@ -14,7 +14,7 @@ import { MAYBE_OFFLINE_EVENT, probeConnection } from "@/lib/connection";
  *
  * Patient-facing pages are left out: they are not "Fitsiomax OS" to the person reading.
  */
-const PUBLIC_PREFIXES = ["/portal", "/testimonials", "/consult-form", "/terms", "/privacy"];
+const PUBLIC_PREFIXES = ["/portal", "/testimonials", "/consult-form", "/lead-form", "/terms", "/privacy"];
 const RECHECK_MS = 5000;
 
 // The artwork's shapes are filled with the page colour so the ones in front hide the lines
