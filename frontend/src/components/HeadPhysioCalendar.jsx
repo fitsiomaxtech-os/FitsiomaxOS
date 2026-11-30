@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Calendar as CalendarIcon,
   CalendarCheck,
+  CalendarX,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -869,6 +870,56 @@ export const HeadPhysioCalendar = ({ branchId, profileType = "head_physio", onli
     }
   };
 
+  // Unselect whole month: the other way round. Every day from today to the month's end that
+  // stands open is closed straight away (after one confirm), and anything picked or staged
+  // in the month is dropped. Booked slots stay — the server refuses them anyway, and an
+  // appointment shouldn't vanish because the month was closed. Past days are left alone.
+  const monthOpenSlots = (calendarData?.slots || []).filter(
+    (s) => s.startsWith(`${monthKey}-`) && s.split("T")[0] >= todayStr,
+  );
+  const monthHasOpen = monthOpenSlots.length > 0
+    || selectedDates.some((d) => d.startsWith(`${monthKey}-`))
+    || pendingSlots.some((s) => s.slot_time.startsWith(`${monthKey}-`));
+  const unselectWholeMonth = async () => {
+    if (!selectedDoctor) return;
+    const inMonth = (x) => x.startsWith(`${monthKey}-`);
+    const dropStaged = () => {
+      const rest = selectedDates.filter((d) => !inMonth(d));
+      setSelectedDates(rest);
+      setSelectedDate(rest.slice(-1)[0] || null);
+      setPendingSlots((prev) => prev.filter((s) => !inMonth(s.slot_time)));
+      setMonthConfirm(null);
+    };
+    const removable = monthOpenSlots.filter((s) => !calendarData?.booked?.[s]);
+    const bookedCount = monthOpenSlots.length - removable.length;
+    const label = `${monthNames[currentMonth]} ${currentYear}`;
+    if (removable.length === 0) {
+      dropStaged();
+      toast.info(bookedCount > 0 ? `Only booked appointments remain in ${label}` : `Nothing open in ${label}`);
+      return;
+    }
+    const openDays = new Set(removable.map((s) => s.split("T")[0])).size;
+    if (!window.confirm(
+      isConsultant
+        ? `Mark ${selectedDoctor.full_name} not available on all ${openDays} open day${openDays === 1 ? "" : "s"} left in ${label}?`
+        : `Remove ${removable.length} open slot${removable.length === 1 ? "" : "s"} across ${openDays} day${openDays === 1 ? "" : "s"} left in ${label}?`,
+    )) return;
+    setUnsaving(true);
+    try {
+      await removeCalendarSlots(selectedDoctor.id, { slot_times: removable });
+      dropStaged();
+      toast.success(
+        `${label}: ${openDays} day${openDays === 1 ? "" : "s"} closed`
+          + (bookedCount > 0 ? ` · ${bookedCount} booked kept` : ""),
+      );
+      await loadCalendar();
+      await loadDoctors();
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || "Failed to close the month");
+    }
+    setUnsaving(false);
+  };
+
   // Puts the month back as it was before Select whole month: its days unpicked, nothing of
   // theirs staged. Days picked in other months are left alone.
   const cancelWholeMonth = () => {
@@ -1359,18 +1410,32 @@ export const HeadPhysioCalendar = ({ branchId, profileType = "head_physio", onli
                     </div>
                   </div>
                 ) : (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={selectWholeMonth}
-                    disabled={!monthReady || !monthHasFuture || saving}
-                    className="mt-3 h-9 w-full shrink-0 border-violet-200 text-xs text-violet-700 hover:bg-violet-50"
-                    title={monthHasFuture ? "Pick every working day left in this month — branch leave days are skipped" : "This month has gone by"}
-                    data-testid="select-whole-month-btn"
-                  >
-                    {monthReady ? <CalendarCheck className="mr-1.5 h-3.5 w-3.5" /> : <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                    Select whole month
-                  </Button>
+                  <div className="mt-3 grid shrink-0 grid-cols-2 gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={selectWholeMonth}
+                      disabled={!monthReady || !monthHasFuture || saving || unsaving}
+                      className="h-9 w-full border-violet-200 px-2 text-xs text-violet-700 hover:bg-violet-50"
+                      title={monthHasFuture ? "Pick every working day left in this month — branch leave days are skipped" : "This month has gone by"}
+                      data-testid="select-whole-month-btn"
+                    >
+                      {monthReady ? <CalendarCheck className="mr-1.5 h-3.5 w-3.5" /> : <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+                      Select whole month
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={unselectWholeMonth}
+                      disabled={!selectedDoctor || !monthHasFuture || !monthHasOpen || saving || unsaving}
+                      className="h-9 w-full border-rose-200 px-2 text-xs text-rose-600 hover:bg-rose-50"
+                      title={monthHasFuture ? "Close every open day left in this month — booked appointments are kept" : "This month has gone by"}
+                      data-testid="unselect-whole-month-btn"
+                    >
+                      {unsaving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <CalendarX className="mr-1.5 h-3.5 w-3.5" />}
+                      Unselect whole month
+                    </Button>
+                  </div>
                 )}
 
                 {/* No guide text under the month, on any of the three calendars: the leave
