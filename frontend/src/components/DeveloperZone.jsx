@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, EyeOff, Lock, Palette, PanelTopClose, Trash2, Wallet, X } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AlertTriangle, Lock, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/sonner";
@@ -589,12 +588,15 @@ export const DeveloperZone = () => {
         </div>
       </div>
 
-      <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-5 sm:flex-row sm:gap-5 sm:px-6">
+      <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
+      {/* One panel, the way My Profile draws its sections: the list down the left on a
+          slate tint, the page beside it, one border round the pair. */}
+      <section className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm sm:min-h-[460px] sm:flex-row" data-testid="developer-zone-panel">
         {/* The pages as a list down the left, text only, the way My Profile lists its
             sections. Below sm, a grid of three so all six stay on screen. */}
         <nav
           aria-label="Developer Access"
-          className="shrink-0 gap-1 rounded-lg border border-slate-200 bg-white p-2 text-xs max-sm:grid max-sm:grid-cols-3 sm:sticky sm:top-20 sm:flex sm:w-48 sm:flex-col sm:self-start sm:p-3 sm:text-sm"
+          className="shrink-0 gap-1 border-b border-slate-200 bg-slate-50/60 p-2 text-xs max-sm:grid max-sm:grid-cols-3 sm:flex sm:w-52 sm:flex-col sm:border-b-0 sm:border-r sm:p-3 sm:text-sm"
           data-testid="developer-zone-subtabs"
         >
           {SUB_TABS.map((t) => {
@@ -605,7 +607,7 @@ export const DeveloperZone = () => {
                 type="button"
                 onClick={() => setSubTab(t.key)}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-md px-3 py-2 text-left transition focus-visible:outline-sky-600 max-sm:px-2 max-sm:text-center max-sm:leading-tight ${active ? "bg-sky-100/70 font-semibold text-sky-700 sm:shadow-[inset_3px_0_0_#0284C7]" : "text-slate-600 hover:bg-slate-50 hover:text-slate-800"}`}
+                className={`rounded-md px-3 py-2 text-left transition focus-visible:outline-sky-600 max-sm:px-2 max-sm:text-center max-sm:leading-tight ${active ? "bg-sky-100/70 font-semibold text-sky-700 sm:shadow-[inset_3px_0_0_#0284C7]" : "text-slate-600 hover:bg-white hover:text-slate-800"}`}
                 data-testid={`developer-zone-subtab-${t.key}`}
               >
                 {t.label}
@@ -614,21 +616,16 @@ export const DeveloperZone = () => {
           })}
         </nav>
 
-        <div className="min-w-0 flex-1 space-y-5">
+        <div className="min-w-0 flex-1 p-2 sm:p-4">
         {subTab === "backup" && <DeveloperBackup devPassword={devPassword} onRefused={resetFailed} />}
 
         {subTab === "danger" && (
-          <Card className="border-red-200" data-testid="danger-zone-card">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base text-red-700">
-                <AlertTriangle className="h-4 w-4" /> Danger Zone
-              </CardTitle>
-            </CardHeader>
+          <div data-testid="danger-zone-card">
             {/* One list, a line each, the way the Super Admin's branch On/Off popup reads: the
                 name on the left, its switch or button on the right. The full warning is in each
                 one's confirm box, which is read before anything changes or is wiped. */}
-            <CardContent>
-              <div className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200">
+            <div>
+              <div className="divide-y divide-slate-100">
                 {[
                   { key: "physio-day-lock", label: "Physio Treatment Days lock", value: dayLock, saving: savingDayLock, onFlip: toggleDayLock, on: "LOCKED", off: "UNLOCKED" },
                   { key: "expense-delete-button", label: "Accountant Approvals & Branch Accountant Manage delete button (Income & Expense)", value: expenseDelete, saving: savingExpenseDelete, onFlip: toggleExpenseDelete, on: "ON", off: "OFF" },
@@ -672,24 +669,19 @@ export const DeveloperZone = () => {
                   </div>
                 ))}
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
 
         {/* Whole tabs off one desk's strip, grouped by desk. A hidden tab is gone from that
             desk's tab bar and phone footer; its data is untouched. */}
         {subTab === "hide_tab" && (
-          <Card data-testid="hide-tab-card">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <PanelTopClose className="h-4 w-4 text-teal-600" /> Hide Tab
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+          <div data-testid="hide-tab-card">
+            <div className="space-y-4">
               {HIDE_TAB_GROUPS.map((group) => (
                 <div key={group.key} data-testid={`hide-tab-group-${group.key}`}>
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{group.label}</p>
-                  <div className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200">
+                  <div className="divide-y divide-slate-100">
                     {group.tabs.map((tab) => {
                       const shown = hiddenFeatureKeys ? !hiddenFeatureKeys.includes(tab.key) : null;
                       return (
@@ -713,22 +705,17 @@ export const DeveloperZone = () => {
                   </div>
                 </div>
               ))}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
 
         {/* Which tenders the OS offers. A hidden mode comes off every Payment Mode picker --
             Collect popups, Pre Book, Fitness, Zumba, Store, Expense. Payments already taken in
             it, and the report tiles counting them, are untouched. */}
         {subTab === "payment_modes" && (
-          <Card data-testid="payment-modes-card">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Wallet className="h-4 w-4 text-sky-600" /> Payment Modes
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200">
+          <div data-testid="payment-modes-card">
+            <div>
+              <div className="divide-y divide-slate-100">
                 {PAYMENT_MODE_ROWS.map((row) => {
                   const shown = hiddenModes ? !hiddenModes.includes(row.mode) : null;
                   // The last tender still shown cannot be hidden: a desk with no mode to pick
@@ -754,19 +741,14 @@ export const DeveloperZone = () => {
                   );
                 })}
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
 
         {/* Not a danger: the look of the OS, behind the same password. */}
         {subTab === "theme" && (
-          <Card data-testid="theme-appearance-card">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Palette className="h-4 w-4 text-sky-600" /> Appearance
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
+          <div data-testid="theme-appearance-card">
+            <div className="p-2 sm:p-3">
               <ThemeAppearanceCard
                 password={devPassword}
                 getSetting={getAppThemeAdmin}
@@ -777,21 +759,16 @@ export const DeveloperZone = () => {
                 }}
                 onFailed={resetFailed}
               />
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
 
         {/* Whole features a developer can take off every screen at once. Only the features
             built to be hidden are listed; what each one wrote stays on the records. */}
         {subTab === "hide_features" && (
-          <Card data-testid="hide-features-card">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <EyeOff className="h-4 w-4 text-amber-600" /> Features
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200">
+          <div data-testid="hide-features-card">
+            <div>
+              <div className="divide-y divide-slate-100">
                 {[
                   { key: "branch-tab-dots", label: "Branch Admin tabs Red Dot", value: tabDots, saving: savingTabDots, onFlip: toggleTabDots, on: "ON", off: "OFF" },
                   { key: "consultation-duration-rule", label: "Consultation Duration (OFF: book many patients at the same time)", value: durationRule, saving: savingDurationRule, onFlip: toggleDurationRule, on: "ON", off: "OFF" },
@@ -840,10 +817,11 @@ export const DeveloperZone = () => {
                   );
                 })}
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
         </div>
+      </section>
       </div>
     </div>
   );

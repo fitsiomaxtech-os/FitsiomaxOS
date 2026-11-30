@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DatabaseBackup, Download, FileUp, HeartPulse, Loader2, RefreshCw, Upload, Users, Database, X } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Download, FileUp, HeartPulse, Loader2, RefreshCw, Upload, Users, Database, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { downloadDataExport, getDataExportSummary, restoreDataBackup } from "@/lib/api";
@@ -150,12 +149,10 @@ export const DeveloperBackup = ({ devPassword, onRefused }) => {
   const report = result || preview;
 
   return (
-    <div className="space-y-5" data-testid="developer-backup">
-      <Card data-testid="backup-download-card">
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <DatabaseBackup className="h-4 w-4 text-emerald-600" /> Download Backup
-          </CardTitle>
+    <div className="space-y-6 p-2 sm:p-3" data-testid="developer-backup">
+      <section data-testid="backup-download-card">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Download</h3>
           <div className="flex items-center gap-2">
             <div className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1" data-testid="backup-format">
               {FORMATS.map((f) => (
@@ -180,9 +177,9 @@ export const DeveloperBackup = ({ devPassword, onRefused }) => {
               <RefreshCw className="h-4 w-4" />
             </button>
           </div>
-        </CardHeader>
-        <CardContent>
-          <div className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200">
+        </div>
+        <div>
+          <div className="divide-y divide-slate-100 border-y border-slate-100">
             {SCOPES.map((s) => {
               const Icon = s.icon;
               const loading = busy === s.scope;
@@ -210,23 +207,18 @@ export const DeveloperBackup = ({ devPassword, onRefused }) => {
               );
             })}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      <Card data-testid="backup-upload-card">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Upload className="h-4 w-4 text-sky-600" /> Upload / Restore Data
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <section className="space-y-3" data-testid="backup-upload-card">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Upload / Restore</h3>
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files?.[0]); }}
             disabled={checking || restoring}
-            className="flex w-full flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center transition hover:border-sky-400 hover:bg-sky-50/50"
+            className="flex w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 px-4 py-6 text-center transition hover:border-sky-400 hover:bg-sky-50/50"
             data-testid="backup-upload-drop"
           >
             {checking ? <Loader2 className="h-6 w-6 animate-spin text-sky-600" /> : <FileUp className="h-6 w-6 text-sky-600" />}
@@ -252,7 +244,7 @@ export const DeveloperBackup = ({ devPassword, onRefused }) => {
                   {report.totals.errors ? ` · ${n(report.totals.errors)} errors` : ""}
                 </span>
               </p>
-              <div className="overflow-x-auto rounded-lg border border-slate-200">
+              <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-500">
                     <tr>
@@ -297,8 +289,7 @@ export const DeveloperBackup = ({ devPassword, onRefused }) => {
               )}
             </div>
           )}
-        </CardContent>
-      </Card>
+      </section>
     </div>
   );
 };
