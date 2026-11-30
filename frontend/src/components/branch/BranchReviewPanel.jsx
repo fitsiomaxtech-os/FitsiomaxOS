@@ -805,9 +805,9 @@ export const BranchReviewPanel = ({ branchId }) => {
                           type="text"
                           inputMode="numeric"
                           maxLength={2}
-                          placeholder="7"
+                          placeholder="12"
                           value={sendClock.h}
-                          onChange={(e) => setSendClock({ h: e.target.value.replace(/\D/g, "").slice(0, 2) })}
+                          onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 2); setSendClock({ h: v }); if (v.length === 2 || /^[2-9]$/.test(v)) e.target.closest("[data-testid$='time-entry']")?.querySelectorAll("input")[1]?.focus(); }}
                           className="h-12 w-16 rounded-[4px] border border-slate-200 text-center text-xl font-bold text-slate-800 outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400"
                           data-testid="branch-review-hour"
                         />
@@ -816,9 +816,10 @@ export const BranchReviewPanel = ({ branchId }) => {
                           type="text"
                           inputMode="numeric"
                           maxLength={2}
-                          placeholder="15"
+                          placeholder="00"
                           value={sendClock.m}
                           onChange={(e) => setSendClock({ m: e.target.value.replace(/\D/g, "").slice(0, 2) })}
+                          onKeyDown={(e) => { if (e.key === "Backspace" && !e.currentTarget.value) e.currentTarget.closest("[data-testid$='time-entry']")?.querySelectorAll("input")[0]?.focus(); }}
                           className="h-12 w-16 rounded-[4px] border border-slate-200 text-center text-xl font-bold text-slate-800 outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400"
                           data-testid="branch-review-minute"
                         />
