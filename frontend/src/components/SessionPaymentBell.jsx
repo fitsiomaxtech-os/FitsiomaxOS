@@ -40,7 +40,7 @@ export function useSessionPaymentAlerts(enabled) {
           // Keyed: the phone header and the desktop header can both be mounted.
           toast.warning(
             `${next.due} client${next.due === 1 ? " has" : "s have"} used up their paid sessions — balance due`,
-            { id: "session-payment-due", duration: 10000, description: "Open the bell at the top, Session payments due." },
+            { id: "session-payment-due", duration: 10000, description: "Open the bell at the top, Payments due." },
           );
           try { sessionStorage.setItem("session-payment-alerts-announced", "1"); } catch { /* ignore */ }
         }
@@ -78,13 +78,14 @@ export function SessionPaymentList({ data, status, onReload, onRetry, canDecide 
         </p>
       )}
       {alerts.length > 0 ? (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="divide-y divide-slate-200 border-y border-slate-200">
           {alerts.map((a) => (
-            <div key={a.lead_id} className="rounded-[4px] border border-slate-200 bg-white px-4 py-3" data-testid={`session-payment-alert-${a.lead_id}`}>
+            <div key={a.lead_id} className="flex flex-col gap-3 bg-white py-3 sm:flex-row sm:items-start" data-testid={`session-payment-alert-${a.lead_id}`}>
+              <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-900">{a.name}</p>
-                  <p className="truncate text-[10px] text-slate-400">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                  <p className="break-words text-sm font-semibold text-slate-900">{a.name}</p>
+                  <p className="break-words text-[10px] text-slate-500">
                     {[a.patient_number, a.branch_name, a.physio_name && `Physio: ${a.physio_name}`].filter(Boolean).join(" · ")}
                   </p>
                 </div>
@@ -94,13 +95,14 @@ export function SessionPaymentList({ data, status, onReload, onRetry, canDecide 
                   {a.level === "due" ? "Payment due" : "1 paid session left"}
                 </span>
               </div>
-              <div className="mt-2 grid grid-cols-3 gap-2 text-[11px]">
-                <div><p className="text-slate-400">Completed</p><p className="font-semibold text-slate-800">{a.completed_sessions} / {a.total_sessions}</p></div>
-                <div><p className="text-slate-400">Paid for</p><p className="font-semibold text-slate-800">{a.paid_sessions}</p></div>
-                <div><p className="text-slate-400">Balance</p><p className="font-semibold text-rose-600">{rs(a.balance)}</p></div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                <span>Completed <strong className="font-semibold text-slate-800">{a.completed_sessions} / {a.total_sessions}</strong></span>
+                <span>Paid for <strong className="font-semibold text-slate-800">{a.paid_sessions}</strong></span>
+                <span>Balance <strong className="font-semibold text-rose-600">{rs(a.balance)}</strong></span>
+                {a.balance_due_date && <span>Due {a.balance_due_date}</span>}
               </div>
-              <p className="mt-2 text-[11px] leading-snug text-slate-600">{a.message}</p>
-              {a.balance_due_date && <p className="mt-1 text-[10px] text-slate-400">Balance installment due {a.balance_due_date}</p>}
+              <p className="text-[11px] leading-snug text-slate-600">{a.message}</p>
+              </div>
               <ExtensionRow alert={a} canDecide={canDecide} onDecided={onReload} />
             </div>
           ))}
@@ -166,7 +168,7 @@ function ExtensionRow({ alert: a, canDecide, onDecided }) {
   };
 
   return (
-    <div className="mt-2 space-y-1.5">
+    <div className="space-y-1.5 empty:hidden sm:w-40 sm:shrink-0">
       {requested && (
         <div className="rounded-md border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-[11px] text-violet-800" data-testid={`session-payment-extension-request-${a.lead_id}`}>
           <p className="font-semibold">

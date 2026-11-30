@@ -103,7 +103,7 @@ export function NotificationBell({
   const tabs = [
     { key: "notifications", label: "Notifications", icon: Bell, count: data.unread, tone: "bg-sky-500" },
     feedback && { key: "feedback", label: "Client Feedback", icon: MessageCircle, count: feedbackCount, tone: "bg-rose-500" },
-    sessionPayments && { key: "payments", label: "Session payments due", icon: IndianRupee, count: payCount, tone: pay.urgent ? "bg-rose-500" : "bg-amber-500" },
+    sessionPayments && { key: "payments", label: "Payments due", icon: IndianRupee, count: payCount, tone: pay.urgent ? "bg-rose-500" : "bg-amber-500" },
   ].filter(Boolean);
 
   // Read once it has been on screen, not merely because the bell was opened on another tab.
