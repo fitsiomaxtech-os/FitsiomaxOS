@@ -607,7 +607,7 @@ export const DeveloperZone = () => {
                 type="button"
                 onClick={() => setSubTab(t.key)}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-md px-3 py-2 text-left transition focus-visible:outline-sky-600 max-sm:px-2 max-sm:text-center max-sm:leading-tight ${active ? "bg-sky-100/70 font-semibold text-sky-700 sm:shadow-[inset_3px_0_0_#0284C7]" : "text-slate-600 hover:bg-white hover:text-slate-800"}`}
+                className={`rounded-md px-3 py-2 text-left transition focus-visible:outline-sky-600 max-sm:px-2 max-sm:text-center max-sm:leading-tight ${active ? "bg-sky-100/70 font-semibold text-sky-700" : "text-slate-600 hover:bg-white hover:text-slate-800"}`}
                 data-testid={`developer-zone-subtab-${t.key}`}
               >
                 {t.label}
