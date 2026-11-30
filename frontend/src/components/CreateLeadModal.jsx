@@ -215,7 +215,10 @@ export const CreateLeadModal = ({ onClose, onSaved, branchId = null, lockedDepar
         {/* The name band, in the same blue as the other popups. */}
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-sky-700 bg-[#0284C7] px-6 py-3.5 max-sm:px-4 max-sm:py-2.5">
           <h3 className="text-base font-semibold text-white">Add New Lead</h3>
-          <button onClick={onClose} className="shrink-0 rounded-md p-1 text-white/80 transition hover:bg-white/15 hover:text-white" aria-label="Close" data-testid="lead-create-close"><X className="h-5 w-5" /></button>
+          <div className="flex shrink-0 items-center gap-4 max-sm:gap-2">
+            {tab === "details" && <h4 className="text-base font-semibold text-white max-sm:text-sm">Lead Info</h4>}
+            <button onClick={onClose} className="shrink-0 rounded-md p-1 text-white/80 transition hover:bg-white/15 hover:text-white" aria-label="Close" data-testid="lead-create-close"><X className="h-5 w-5" /></button>
+          </div>
         </div>
 
         {/* Only a Super Admin gets a second tab, so for everyone else the form stays the
@@ -248,9 +251,8 @@ export const CreateLeadModal = ({ onClose, onSaved, branchId = null, lockedDepar
             one you left, and a half-filled ad record is exactly the thing somebody would
             tab away from mid-entry. */}
         <div className={`min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-2 pt-5 max-sm:space-y-3 max-sm:px-4 max-sm:py-3 ${tab === "details" ? "" : "hidden"}`} data-testid="lead-create-panel-details">
-          {/* One "Lead Info" block, no boxed sections: contact fields, then a wider gap,
-              then the patient fields, all on the same grid. */}
-          <h4 className="text-xl font-bold text-slate-900 max-sm:text-base">Lead Info</h4>
+          {/* One "Lead Info" block (titled in the header band), no boxed sections: contact
+              fields, then a wider gap, then the patient fields, all on the same grid. */}
           <div className={GRID}>
             <Field label="Name *" className={PHONE_WIDE}><Input className={PHONE_CONTROL} value={form.name} onChange={(e) => set("name", e.target.value)} data-testid="lead-create-name" /></Field>
             <Field label="Phone *"><Input className={PHONE_CONTROL} value={form.phone} onChange={(e) => set("phone", e.target.value)} data-testid="lead-create-phone" /></Field>
