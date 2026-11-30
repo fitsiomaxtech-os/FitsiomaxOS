@@ -247,10 +247,10 @@ export const CreateLeadModal = ({ onClose, onSaved, branchId = null, lockedDepar
         {/* Both panels stay mounted and one is hidden: switching tabs must not empty the
             one you left, and a half-filled ad record is exactly the thing somebody would
             tab away from mid-entry. */}
-        <div className={`min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4 max-sm:space-y-3 max-sm:px-4 max-sm:py-3 ${tab === "details" ? "" : "hidden"}`} data-testid="lead-create-panel-details">
-          {/* Standard fields */}
-          <section className="rounded-lg border border-slate-200 p-4 max-sm:p-3">
-          <h4 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 max-sm:mb-2">Contact details</h4>
+        <div className={`min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-2 pt-5 max-sm:space-y-3 max-sm:px-4 max-sm:py-3 ${tab === "details" ? "" : "hidden"}`} data-testid="lead-create-panel-details">
+          {/* One "Lead Info" block, no boxed sections: contact fields, then a wider gap,
+              then the patient fields, all on the same grid. */}
+          <h4 className="text-xl font-bold text-slate-900 max-sm:text-base">Lead Info</h4>
           <div className={GRID}>
             <Field label="Name *" className={PHONE_WIDE}><Input className={PHONE_CONTROL} value={form.name} onChange={(e) => set("name", e.target.value)} data-testid="lead-create-name" /></Field>
             <Field label="Phone *"><Input className={PHONE_CONTROL} value={form.phone} onChange={(e) => set("phone", e.target.value)} data-testid="lead-create-phone" /></Field>
@@ -273,11 +273,9 @@ export const CreateLeadModal = ({ onClose, onSaved, branchId = null, lockedDepar
             <Field label="City"><Input className={PHONE_CONTROL} value={form.city} onChange={(e) => set("city", e.target.value)} data-testid="lead-create-city" /></Field>
             <Field label="State"><Input className={PHONE_CONTROL} value={form.state} onChange={(e) => set("state", e.target.value)} data-testid="lead-create-state" /></Field>
           </div>
-          </section>
 
-          {/* Physio Patient Details */}
-          <div className="rounded-lg border border-slate-200 p-4 max-sm:p-3">
-            <h4 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 max-sm:mb-2">Patient details</h4>
+          {/* Patient fields */}
+          <div className="pt-3 max-sm:pt-1">
             <div className={GRID}>
               <Field label="Department" className={PHONE_WIDE}>
                 {/* Shown rather than hidden where it is fixed: the department decides which
@@ -335,7 +333,7 @@ export const CreateLeadModal = ({ onClose, onSaved, branchId = null, lockedDepar
               the answers arrive off a Meta form whose options are set there, not here, and
               a fixed list would quietly refuse whatever the form is changed to ask next. */}
           {formQuestions.length > 0 && (
-            <div className="rounded-lg border border-slate-200 p-4 max-sm:p-3" data-testid="lead-create-form-questions">
+            <div className="pt-3 max-sm:pt-1" data-testid="lead-create-form-questions">
               <div className={GRID}>
                 {formQuestions.map((q) => (
                   <Field key={q.key} label={q.label} className={PHONE_WIDE}>
@@ -390,7 +388,7 @@ export const CreateLeadModal = ({ onClose, onSaved, branchId = null, lockedDepar
           </div>
         )}
 
-        <div className="flex shrink-0 justify-end gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3 max-sm:px-4 max-sm:py-3">
+        <div className="flex shrink-0 justify-end gap-3 bg-white px-6 pb-5 pt-4 max-sm:px-4 max-sm:py-3">
           <Button variant="outline" onClick={onClose} className="min-w-[6rem] bg-white max-sm:h-8" data-testid="lead-create-cancel">Cancel</Button>
           <Button onClick={submit} disabled={saving} className="min-w-[8rem] bg-[#0284C7] text-white hover:bg-sky-700 max-sm:h-8" data-testid="lead-create-submit">{saving ? "Creating…" : "Create Lead"}</Button>
         </div>
@@ -401,7 +399,7 @@ export const CreateLeadModal = ({ onClose, onSaved, branchId = null, lockedDepar
 
 const Field = ({ label, children, className = "" }) => (
   <div className={`space-y-1 ${className}`}>
-    <label className="block text-xs font-medium text-slate-600">{label}</label>
+    <label className="block text-sm font-medium text-slate-700 max-sm:text-xs">{label}</label>
     {children}
   </div>
 );
