@@ -1,15 +1,13 @@
-import { isBranchLeadVisible } from "./branchLeadVisibility";
+import { quitStageLabel } from "./branchLeadVisibility";
 
-test.each(["Quit", "Cancel"])("excludes %s despite stale branch and treatment fields", (consultation_stage) => {
-  expect(isBranchLeadVisible({ consultation_stage, branch_stage: "Appointment", assigned_physio_id: "physio", total_sessions: 10 })).toBe(false);
+test.each(["Quit", "Cancel"])("labels %s as Quit despite stale branch and treatment fields", (consultation_stage) => {
+  expect(quitStageLabel({ consultation_stage, branch_stage: "Appointment", assigned_physio_id: "physio", total_sessions: 10 })).toBe("Quit");
 });
 
-test.each([undefined, "Consultation Booked", "Physio Assign", "Completed"])("keeps existing visibility for %s", (consultation_stage) => {
-  expect(isBranchLeadVisible({ consultation_stage })).toBe(true);
+test.each([undefined, "Consultation Booked", "Physio Assign", "Completed"])("does not override %s", (consultation_stage) => {
+  expect(quitStageLabel({ consultation_stage })).toBeNull();
 });
 
-test("quit leaves the shared table/count/export list without deleting the consultation record", () => {
-  const leads = [{ id: "quit", consultation_stage: "Quit" }, { id: "active", consultation_stage: "Physio Assign" }, { id: "lost", branch_stage: "Lost" }];
-  expect(leads.filter(isBranchLeadVisible).map((lead) => lead.id)).toEqual(["active", "lost"]);
-  expect(leads).toHaveLength(3);
+test.each(["Lost", "New Leads", "Pre Book"])("Quit overrides an older %s branch stage", (branch_stage) => {
+  expect(quitStageLabel({ branch_stage, consultation_stage: "Quit", total_sessions: 10, completed_sessions: 10 })).toBe("Quit");
 });

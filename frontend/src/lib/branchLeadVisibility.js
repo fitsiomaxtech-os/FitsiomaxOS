@@ -1,3 +1,3 @@
-// Quit belongs to Consultation's history, not the actionable Branch Leads list.
+// Quit stays visible in All Stages, but must override stale branch/treatment stages.
 // Cancel is the former consultation-stage name still present in older records.
-export const isBranchLeadVisible = (lead) => !["Quit", "Cancel"].includes(lead.consultation_stage);
+export const quitStageLabel = (lead) => ["Quit", "Cancel"].includes(lead.consultation_stage) ? "Quit" : null;

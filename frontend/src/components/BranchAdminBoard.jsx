@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadSession } from "@/lib/session";
-import { isBranchLeadVisible } from "@/lib/branchLeadVisibility";
+import { quitStageLabel } from "@/lib/branchLeadVisibility";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import {
   Calendar,
@@ -989,6 +989,8 @@ const ARM_DEPARTMENT = {
  * course ends on a physio's or a Nutritionist's.
  */
 export const matchesBranchStage = (lead, stage, isConsultationOnlyStage = () => false, consultationOpeningStage = null) => {
+  // Quit remains in All Stages and Consultation's Quit list, not an old sales pill.
+  if (quitStageLabel(lead)) return false;
   const name = stage?.name;
   const here = lead.branch_stage;
   // Quitting is an abandonment rather than an ending, so it keeps whatever it holds and is
@@ -1346,6 +1348,7 @@ export const BranchAdminBoard = ({ branchId, embedded = false, branchPicker = nu
   );
   const rowStageName = useCallback(
     (lead) => {
+      if (quitStageLabel(lead)) return quitStageLabel(lead);
       if ((showingMirror || atBranchOpening(lead)) && lead.branch_stage) return mirrorStage.name;
       if (lead.branch_stage && finalBranchStages.has(lead.branch_stage)) return lead.branch_stage;
       // Finished, and no stage field anywhere says so — nothing writes "Completed" onto a
@@ -1724,9 +1727,8 @@ export const BranchAdminBoard = ({ branchId, embedded = false, branchPicker = nu
   }, [onConsultationTab, quickDate]);
 
   const filteredLeads = useMemo(() => {
-    // Shared by desktop/mobile rows, stage counts and exports. Keep the full record
-    // available to Consultation's Quit history, but remove it from Branch Leads.
-    let list = leads.filter(isBranchLeadVisible);
+    // All Stages includes Quit patients; rowStageName labels their saved status.
+    let list = leads;
     if (effectiveDateFilter) {
       const from = effectiveDateFilter.from?.getTime();
       const to = effectiveDateFilter.to?.getTime();
