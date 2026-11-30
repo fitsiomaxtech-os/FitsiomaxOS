@@ -1295,7 +1295,7 @@ export const BranchAdminBoard = ({ branchId, embedded = false, branchPicker = nu
     // Both pipelines: a row's chip can now name a consultation stage, and looking only in
     // the sales list would have found no colour and painted it the grey of a stage nobody
     // recognises.
-    (name) => (stages.find((s) => s.name === name) || consultationStages.find((s) => s.name === name))?.color || "#64748b",
+    (name) => name === CONSULTATION_QUIT_STAGE ? "#c2410c" : (stages.find((s) => s.name === name) || consultationStages.find((s) => s.name === name))?.color || "#64748b",
     [stages, consultationStages],
   );
 
