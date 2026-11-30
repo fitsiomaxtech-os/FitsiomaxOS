@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
+import { MilkCalendar } from "@/components/ui/milk-calendar";
 import { toast } from "@/components/ui/sonner";
 import { approveSessionPaymentExtension, getSessionPaymentAlerts, ignoreSessionPaymentAlert, rejectSessionPaymentExtension } from "@/lib/api";
 
@@ -164,7 +166,7 @@ function ExtensionRow({ alert: a, canDecide, onDecided }) {
   const [busy, setBusy] = useState(false);
 
   const approve = async () => {
-    if (!date) { toast.error("Pick the new due date"); return; }
+    if (!date || date < todayIso()) { toast.error("Pick a due date today or later"); return; }
     setBusy(true);
     try {
       await approveSessionPaymentExtension(a.lead_id, date, note);
@@ -208,54 +210,63 @@ function ExtensionRow({ alert: a, canDecide, onDecided }) {
         <p className="text-[10px] text-slate-400">Request for more time rejected{ext.decided_by ? ` by ${ext.decided_by}` : ""}</p>
       )}
       {canDecide && a.level === "due" && !a.extension_active && (
-        open ? (
-          <div className="space-y-1.5 rounded-md border border-slate-200 p-2" data-testid={`session-payment-extension-form-${a.lead_id}`}>
-            <label className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-              New due date
-              <input
-                type="date"
-                min={todayIso()}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="mt-0.5 block w-full rounded border border-slate-200 px-2 py-1 text-xs font-normal normal-case text-slate-800"
-                data-testid={`session-payment-extension-date-${a.lead_id}`}
-              />
-            </label>
-            <input
-              type="text"
-              placeholder="Note (optional)"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="block w-full rounded border border-slate-200 px-2 py-1 text-xs"
-            />
-            <div className="flex gap-1.5">
-              <button type="button" disabled={busy} onClick={approve}
-                className="flex-1 rounded-md bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                data-testid={`session-payment-extension-approve-${a.lead_id}`}>
-                Allow sessions
+        <Dialog open={open} onOpenChange={(next) => { if (!busy) setOpen(next); }}>
+          <DialogTrigger asChild>
+            <button type="button"
+              className={`w-full rounded-md px-2 py-1 text-[11px] font-semibold ${
+                requested ? "bg-violet-600 text-white hover:bg-violet-700" : "border border-slate-200 text-slate-700 hover:bg-slate-50"
+              }`}
+              data-testid={`session-payment-extension-open-${a.lead_id}`}>
+              {requested ? "Review request" : "Extend Date"}
+            </button>
+          </DialogTrigger>
+          <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-[680px] overflow-y-auto rounded-[4px] border-[#EFEAE0] bg-[#FDFCF8] p-5 sm:rounded-[4px] sm:p-6"
+            data-testid={`session-payment-extension-form-${a.lead_id}`}>
+            <DialogHeader className="pr-6 text-left">
+              <DialogTitle>{requested ? "Review extension request" : "Extend Date"}</DialogTitle>
+              <DialogDescription>
+                {a.name} ? Due balance {rs(a.balance)}. Allow remaining sessions until the selected due date.
+              </DialogDescription>
+            </DialogHeader>
+            {requested && (
+              <div className="rounded border border-violet-200 bg-violet-50 p-3 text-sm text-violet-800">
+                <p>Requested date: {ext.requested_due_date || "Not specified"}</p>
+                {ext.reason && <p className="mt-1 break-words">{ext.reason}</p>}
+              </div>
+            )}
+            <div className="grid gap-5 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+              <div className="min-w-0">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">New due date</p>
+                <MilkCalendar value={date} onChange={setDate} min={todayIso()} accent="amber" size="lg"
+                  className="rounded-[4px]" testid={`session-payment-extension-date-${a.lead_id}`} />
+              </div>
+              <label className="block text-sm font-medium text-slate-600">
+                Note (optional)
+                <textarea rows={5} value={note} onChange={(e) => setNote(e.target.value)}
+                  placeholder="Add a note about this extension"
+                  className="mt-2 block w-full resize-y rounded border border-[#EFEAE0] bg-white px-3 py-2 text-sm font-normal text-slate-800" />
+              </label>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-[#EFEAE0] pt-4">
+              <button type="button" disabled={busy} onClick={() => setOpen(false)}
+                className="rounded-md border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-white disabled:opacity-50">
+                Cancel
               </button>
               {requested && (
                 <button type="button" disabled={busy} onClick={reject}
-                  className="flex-1 rounded-md border border-rose-200 px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                  className="rounded-md border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
                   data-testid={`session-payment-extension-reject-${a.lead_id}`}>
                   Reject
                 </button>
               )}
-              <button type="button" disabled={busy} onClick={() => setOpen(false)}
-                className="rounded-md px-2 py-1 text-[11px] text-slate-500 hover:bg-slate-50">
-                Cancel
+              <button type="button" disabled={busy || !date || date < todayIso()} onClick={approve}
+                className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                data-testid={`session-payment-extension-approve-${a.lead_id}`}>
+                {busy ? "Saving?" : "Allow sessions"}
               </button>
             </div>
-          </div>
-        ) : (
-          <button type="button" onClick={() => setOpen(true)}
-            className={`w-full rounded-md px-2 py-1 text-[11px] font-semibold ${
-              requested ? "bg-violet-600 text-white hover:bg-violet-700" : "border border-slate-200 text-slate-700 hover:bg-slate-50"
-            }`}
-            data-testid={`session-payment-extension-open-${a.lead_id}`}>
-            {requested ? "Review request" : "Extend Date"}
-          </button>
-        )
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );
