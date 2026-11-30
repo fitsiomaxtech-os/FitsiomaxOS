@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Calendar, CalendarPlus, CheckCircle2, ChevronLeft, ChevronRight, RefreshCw, X } from "lucide-react";
+import { Calendar, CalendarPlus, CheckCircle2, ChevronLeft, ChevronRight, RefreshCw, UserCog, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SeatDots } from "@/components/ui/seat-dots";
 import { toast } from "@/components/ui/sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatTile } from "@/components/ui/stat-tile";
-import { unscheduledSessions, scheduleSession, declineCalendarBooking, getDoctorCalendar, listStoreItems } from "@/lib/api";
+import { unscheduledSessions, scheduleSession, declineCalendarBooking, getDoctorCalendar, listStoreItems, getDoctors, changeMissedPhysio } from "@/lib/api";
 import { slotRange12h, to12h } from "@/lib/time";
 import { displayPhone } from "@/lib/phone";
 
@@ -857,10 +857,88 @@ function SlotPicker({ session, days, onPick, onClose, onBooked }) {
   );
 }
 
+/** Pick another physio for a patient's waiting days. "Give a date" then reads their calendar. */
+function ChangePhysioDialog({ patient, onClose, onChanged }) {
+  const [physios, setPhysios] = useState(null);
+  const [pick, setPick] = useState("");
+  const [saving, setSaving] = useState(false);
+  const current = new Set(patient.days.map((d) => d.physio_id).filter(Boolean));
+  const branchId = patient.days[0]?.branch_id;
+
+  useEffect(() => {
+    let cancelled = false;
+    getDoctors(branchId ? { branch_id: branchId } : undefined)
+      .then((rows) => { if (!cancelled) setPhysios((rows || []).filter((d) => d.profile_type === "physio")); })
+      .catch(() => { if (!cancelled) { setPhysios([]); toast.error("Couldn't load physios"); } });
+    return () => { cancelled = true; };
+  }, [branchId]);
+
+  const save = async () => {
+    if (!pick) return;
+    setSaving(true);
+    try {
+      const res = await changeMissedPhysio(patient.days.map((d) => d.id), pick);
+      toast.success(`${res.moved} day${res.moved === 1 ? "" : "s"} moved to ${res.physio_name}`);
+      await onChanged();
+      onClose();
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || "Couldn't change the physio");
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3" onClick={(e) => { if (e.target === e.currentTarget && !saving) onClose(); }}>
+      <div className="flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-[4px] bg-white shadow-2xl" data-testid="missed-class-change-physio">
+        <div className="flex items-center justify-between gap-3 bg-[#0284C7] px-5 py-3">
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold text-white">Change Physio</h3>
+            <p className="truncate text-xs text-white/80">{patient.name} · {patient.days.length} day{patient.days.length === 1 ? "" : "s"} waiting</p>
+          </div>
+          <button onClick={onClose} disabled={saving} className="rounded-md p-1 text-white/80 hover:bg-white/15 hover:text-white" aria-label="Close"><X className="h-5 w-5" /></button>
+        </div>
+        <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-4">
+          {physios === null ? (
+            <p className="py-8 text-center text-sm text-slate-400">Loading...</p>
+          ) : physios.length === 0 ? (
+            <p className="py-8 text-center text-sm text-slate-400">No physios in this branch.</p>
+          ) : physios.map((d) => {
+            const isCurrent = current.has(d.id);
+            const picked = pick === d.id;
+            return (
+              <button
+                key={d.id}
+                type="button"
+                disabled={isCurrent}
+                onClick={() => setPick(d.id)}
+                className={`flex w-full items-center justify-between rounded-md border px-3 py-2.5 text-left text-sm font-semibold transition ${
+                  picked ? "border-sky-400 bg-sky-50 text-sky-800" : isCurrent ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400" : "border-slate-200 text-slate-700 hover:bg-slate-50"
+                }`}
+                data-testid={`missed-class-physio-${d.id}`}
+              >
+                {d.full_name}
+                {isCurrent && <span className="text-[11px] font-medium">Current</span>}
+                {picked && <CheckCircle2 className="h-4 w-4 text-sky-600" />}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3">
+          <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button onClick={save} disabled={!pick || saving} className="bg-sky-600 text-white hover:bg-sky-700" data-testid="missed-class-change-physio-save">
+            {saving ? "Saving..." : "Change Physio"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function MissedClassPanel() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [picking, setPicking] = useState(null);
+  const [changing, setChanging] = useState(null);
 
   // Hands back what it read, or null when it could not.
   const load = useCallback(async () => {
@@ -927,10 +1005,10 @@ export default function MissedClassPanel() {
               <tr>
                 <th className="w-[6%] px-3 py-2.5">S.No</th>
                 <th className="w-[23%] px-3 py-2.5">Patient</th>
-                <th className="w-[21%] px-3 py-2.5">Day</th>
-                <th className="w-[16%] px-3 py-2.5">Physio</th>
-                <th className="w-[16%] whitespace-nowrap px-3 py-2.5">Absent Counts</th>
-                <th className="w-[18%] px-3 py-2.5 text-right">Action</th>
+                <th className="w-[19%] px-3 py-2.5">Day</th>
+                <th className="w-[14%] px-3 py-2.5">Physio</th>
+                <th className="w-[12%] whitespace-nowrap px-3 py-2.5">Absent Counts</th>
+                <th className="w-[26%] px-3 py-2.5 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -967,7 +1045,16 @@ export default function MissedClassPanel() {
                       {p.absentCount} Day{p.absentCount === 1 ? "" : "s"}
                     </span>
                   </td>
-                  <td className="px-3 py-3 text-right">
+                  <td className="space-x-1.5 whitespace-nowrap px-3 py-3 text-right">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-sky-300 text-xs text-sky-700 hover:bg-sky-50"
+                      onClick={() => setChanging(p)}
+                      data-testid={`missed-class-change-physio-${p.key}`}
+                    >
+                      <UserCog className="mr-1 h-3 w-3" /> Change Physio
+                    </Button>
                     <Button
                       size="sm"
                       className="bg-amber-600 text-xs text-white hover:bg-amber-700"
@@ -982,6 +1069,10 @@ export default function MissedClassPanel() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {changing && (
+        <ChangePhysioDialog patient={changing} onClose={() => setChanging(null)} onChanged={load} />
       )}
 
       {picking && (

@@ -407,6 +407,67 @@ async def schedule_session(
     return {"session": updated}
 
 
+class ChangeMissedPhysioInput(BaseModel):
+    session_ids: list[str]
+    physio_id: str
+
+
+@router.post("/branch/sessions/change-physio")
+async def change_missed_physio(
+    payload: ChangeMissedPhysioInput,
+    user: V3UserOut = Depends(v3_require_roles("branch_admin", "super_admin", "business_dev")),
+):
+    """Hand a patient's dateless days to another physio, before they are given a date.
+
+    Only days still waiting on a date move: a day that already holds an hour is booked on
+    its physio's calendar and is moved from there. "Give a date" then reads the new
+    physio's calendar.
+    """
+    if not payload.session_ids:
+        raise HTTPException(status_code=400, detail="No days to move")
+    physio = await v3_col("doctors").find_one({"id": payload.physio_id}, {"_id": 0})
+    if not physio or physio.get("profile_type") not in (None, "", "physio"):
+        raise HTTPException(status_code=404, detail="Physio not found")
+
+    moved = []
+    for name, track, num_field, _total in _COURSES:
+        rows = await v3_col(name).find(
+            {"id": {"$in": payload.session_ids}, "needs_assignment": True, "status": {"$ne": "completed"}},
+            {"_id": 0},
+        ).to_list(500)
+        for r in rows:
+            if user.branch_id and r.get("branch_id") and r.get("branch_id") != user.branch_id:
+                raise HTTPException(status_code=403, detail="That day belongs to another branch")
+        ids = [r["id"] for r in rows if r.get("physio_id") != payload.physio_id]
+        if ids:
+            await v3_col(name).update_many(
+                {"id": {"$in": ids}},
+                {"$set": {"physio_id": payload.physio_id, "physio_name": physio.get("full_name", ""), "updated_at": now_iso()}},
+            )
+        moved.extend((r, track, num_field) for r in rows if r["id"] in ids)
+
+    if not moved:
+        raise HTTPException(status_code=400, detail="Nothing to move — these days already have a date or this physio")
+
+    by_lead: dict = {}
+    for r, track, num_field in moved:
+        by_lead.setdefault(r.get("lead_id"), []).append(
+            f"{'Rehab day' if track == 'rehab' else 'Day'} {r.get(num_field)} (from {r.get('physio_name') or 'the physio'})"
+        )
+    for lead_id, days in by_lead.items():
+        await v3_col("lead_activity").insert_one({
+            "id": str(uuid.uuid4()),
+            "lead_id": lead_id,
+            "action": "missed_days_physio_changed",
+            "details": f"{', '.join(days)} moved to {physio.get('full_name', 'another physio')} before being given a date.",
+            "created_by": user.full_name,
+            "created_by_role": user.role,
+            "created_at": now_iso(),
+        })
+
+    return {"moved": len(moved), "physio_name": physio.get("full_name", "")}
+
+
 # ---------------------------------------------------------------------------
 # Managing one booking straight off the expert's calendar
 # ---------------------------------------------------------------------------

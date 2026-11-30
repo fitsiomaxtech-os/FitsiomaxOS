@@ -702,6 +702,8 @@ export const createJrPhysio = async (payload) => (await api.post("/branch/jr-phy
 // Treatment days an absence pushed off the end of the booked slots, and the booking that puts one back.
 export const unscheduledSessions = async () => (await api.get("/branch/sessions/unscheduled")).data;
 export const scheduleSession = async (sessionId, slotTime) => (await api.post(`/branch/sessions/${sessionId}/schedule`, { slot_time: slotTime })).data;
+// Hand a patient's dateless (missed) days to another physio before they are given a date.
+export const changeMissedPhysio = async (sessionIds, physioId) => (await api.post("/branch/sessions/change-physio", { session_ids: sessionIds, physio_id: physioId })).data;
 // Acting on one booking straight off an expert's calendar, whichever course it came from
 // (`course` is the tag the calendar's own `occupants` carry). Reschedule moves it to
 // another published hour and refuses unless the desk has confirmed the new time with the
