@@ -148,6 +148,11 @@ export const CreateLeadModal = ({ onClose, onSaved, branchId = null, lockedDepar
       toast.error("Name and phone are required");
       return;
     }
+    if (!/^\d{10}$/.test(form.phone.trim())) {
+      setTab("details");
+      toast.error("Phone must be exactly 10 digits");
+      return;
+    }
     const payload = { ...form };
     payload.extra_fields = extraFields;
     if (isSuperAdminUser) {
@@ -255,7 +260,7 @@ export const CreateLeadModal = ({ onClose, onSaved, branchId = null, lockedDepar
               fields, then a wider gap, then the patient fields, all on the same grid. */}
           <div className={GRID}>
             <Field label="Name *" className={PHONE_WIDE}><Input className={PHONE_CONTROL} value={form.name} onChange={(e) => set("name", e.target.value)} data-testid="lead-create-name" /></Field>
-            <Field label="Phone *"><Input className={PHONE_CONTROL} value={form.phone} onChange={(e) => set("phone", e.target.value)} data-testid="lead-create-phone" /></Field>
+            <Field label="Phone *"><Input className={PHONE_CONTROL} type="tel" inputMode="numeric" maxLength={10} placeholder="10-digit number" value={form.phone} onChange={(e) => set("phone", e.target.value.replace(/\D/g, "").slice(0, 10))} data-testid="lead-create-phone" /></Field>
             <Field label="Alternative Phone"><Input className={PHONE_CONTROL} value={form.alternative_phone} onChange={(e) => set("alternative_phone", e.target.value)} data-testid="lead-create-altphone" /></Field>
             <Field label="Email" className={PHONE_WIDE}><Input className={PHONE_CONTROL} value={form.email} onChange={(e) => set("email", e.target.value)} data-testid="lead-create-email" /></Field>
             <Field label="Source" className={PHONE_WIDE}>
