@@ -230,6 +230,7 @@ async def alerts_for_query(lead_query: dict) -> list:
         c = counts.get(lead["id"]) or {}
         alert = payment_alert(lead, int(c.get("completed") or 0), int(c.get("total") or 0))
         if alert:
+            alert["ignored"] = lead.get(IGNORED_FIELD)
             alerts.append(alert)
     if not alerts:
         return []
@@ -265,7 +266,9 @@ async def session_payment_alerts(
         lead_query = {"branch_id": user.branch_id}
     else:
         lead_query = {}
-    alerts = await alerts_for_query(lead_query)
+    alerts = [a for a in await alerts_for_query(lead_query) if not _is_ignored(a)]
+    for a in alerts:
+        a.pop("ignored", None)
     return {
         "alerts": alerts,
         "extension_requests": sum(1 for a in alerts if (a.get("extension") or {}).get("status") == "requested"),
@@ -415,6 +418,29 @@ async def record_extension_request(lead_id: str, requested_due_date: Optional[st
     return ext
 
 
+# Ignore on the bell: the alert as it stood when it was dismissed. It stays hidden while
+# that still holds, and comes back by itself once anything in it moves -- the next level,
+# a payment, another session paid for, or a fresh request for more time from the client.
+IGNORED_FIELD = "session_payment_alert_ignored"
+
+
+def _ignore_key(alert: dict) -> dict:
+    return {
+        "level": alert.get("level"),
+        "paid_sessions": alert.get("paid_sessions"),
+        "balance": round(float(alert.get("balance") or 0), 2),
+        "extension_status": (alert.get("extension") or {}).get("status") or "",
+    }
+
+
+def _is_ignored(alert: dict) -> bool:
+    ig = alert.get("ignored")
+    if not isinstance(ig, dict):
+        return False
+    key = _ignore_key(alert)
+    return all(ig.get(k) == v for k, v in key.items())
+
+
 async def _lead_for_decision(lead_id: str, user: V3UserOut) -> dict:
     lead = await v3_col("leads").find_one({"id": lead_id}, {"_id": 0})
     if not lead:
@@ -512,3 +538,30 @@ async def reject_session_payment_extension(
         "created_at": now_iso(),
     })
     return {"extension": ext}
+
+
+@router.post("/session-payment/{lead_id}/ignore")
+async def ignore_session_payment_alert(
+    lead_id: str,
+    user: V3UserOut = Depends(v3_require_roles("branch_admin", "super_admin", "business_dev")),
+):
+    """Take one client off the Payments due list until their alert changes. Only the bell
+    entry goes: the balance, the installments and the hold on the next day stay as they are."""
+    lead = await _lead_for_decision(lead_id, user)
+    c = (await _completed_counts([lead_id])).get(lead_id) or {}
+    alert = payment_alert(lead, int(c.get("completed") or 0), int(c.get("total") or 0))
+    if not alert:
+        raise HTTPException(status_code=400, detail="This client has no payment alert to ignore")
+    ignored = {**_ignore_key(alert), "by": user.full_name, "by_role": user.role, "at": now_iso()}
+    await v3_col("leads").update_one({"id": lead_id}, {"$set": {IGNORED_FIELD: ignored}})
+    await v3_col("lead_activity").insert_one({
+        "id": str(uuid.uuid4()),
+        "lead_id": lead_id,
+        "action": "session_payment_alert_ignored",
+        "details": f"Payments due notification ignored by {user.full_name} (balance {alert['balance']:,.0f}, "
+                   f"paid {alert['paid_sessions']} of {alert['total_sessions']} sessions).",
+        "created_by": user.full_name,
+        "created_by_role": user.role,
+        "created_at": now_iso(),
+    })
+    return {"ignored": True}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "@/components/ui/sonner";
-import { approveSessionPaymentExtension, getSessionPaymentAlerts, rejectSessionPaymentExtension } from "@/lib/api";
+import { approveSessionPaymentExtension, getSessionPaymentAlerts, ignoreSessionPaymentAlert, rejectSessionPaymentExtension } from "@/lib/api";
 
 // Fired by the Physio board after a day is completed, so the count moves with the press
 // rather than on the next page load.
@@ -80,30 +80,28 @@ export function SessionPaymentList({ data, status, onReload, onRetry, canDecide 
       {alerts.length > 0 ? (
         <div className="divide-y divide-slate-200 border-y border-slate-200">
           {alerts.map((a) => (
-            <div key={a.lead_id} className="flex flex-col gap-3 bg-white py-3 sm:flex-row sm:items-start" data-testid={`session-payment-alert-${a.lead_id}`}>
-              <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="flex items-start justify-between gap-2">
+            // Two lines -- who, then what is owed -- with Extend Date and Ignore stacked at
+            // the right, centred on the pair.
+            <div key={a.lead_id} className="flex flex-col gap-3 bg-white py-3 sm:flex-row sm:items-center" data-testid={`session-payment-alert-${a.lead_id}`}>
+              <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                   <p className="break-words text-sm font-semibold text-slate-900">{a.name}</p>
-                  <p className="break-words text-[10px] text-slate-500">
+                  <p className="break-words text-[11px] text-slate-500">
                     {[a.patient_number, a.branch_name, a.physio_name && `Physio: ${a.physio_name}`].filter(Boolean).join(" · ")}
                   </p>
                 </div>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                  a.level === "due" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700"
-                }`}>
-                  {a.level === "due" ? "Payment due" : "1 paid session left"}
-                </span>
+                <p className="text-xs text-slate-600">
+                  Due balance of <strong className="font-semibold text-rose-600">{rs(a.balance)}</strong>
+                  <span className="mx-1.5 text-slate-300">-</span>
+                  Paid <strong className="font-semibold text-slate-800">{a.paid_sessions} / {a.total_sessions}</strong>
+                  <span className="mx-1.5 text-slate-300">-</span>
+                  <strong className="font-semibold text-slate-800">{Math.max(0, (a.total_sessions || 0) - (a.paid_sessions || 0))}</strong> Unpaid
+                </p>
               </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
-                <span>Completed <strong className="font-semibold text-slate-800">{a.completed_sessions} / {a.total_sessions}</strong></span>
-                <span>Paid for <strong className="font-semibold text-slate-800">{a.paid_sessions}</strong></span>
-                <span>Balance <strong className="font-semibold text-rose-600">{rs(a.balance)}</strong></span>
-                {a.balance_due_date && <span>Due {a.balance_due_date}</span>}
+              <div className="flex w-full shrink-0 flex-col gap-1.5 sm:w-36">
+                <ExtensionRow alert={a} canDecide={canDecide} onDecided={onReload} />
+                <IgnoreButton alert={a} onIgnored={onReload} />
               </div>
-              <p className="text-[11px] leading-snug text-slate-600">{a.message}</p>
-              </div>
-              <ExtensionRow alert={a} canDecide={canDecide} onDecided={onReload} />
             </div>
           ))}
         </div>
@@ -120,6 +118,30 @@ export function SessionPaymentList({ data, status, onReload, onRetry, canDecide 
         <p className="py-10 text-center text-sm text-slate-400" data-testid="session-payment-empty">No client has run out of paid sessions.</p>
       )}
     </div>
+  );
+}
+
+// Ignore: the notification goes from the list for everyone; the balance and the hold on
+// the next day stay. It comes back by itself once the balance or the sessions change.
+function IgnoreButton({ alert: a, onIgnored }) {
+  const [busy, setBusy] = useState(false);
+  const ignore = async () => {
+    setBusy(true);
+    try {
+      await ignoreSessionPaymentAlert(a.lead_id);
+      toast.success(`${a.name}: notification ignored`);
+      onIgnored();
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || "Could not ignore");
+    }
+    setBusy(false);
+  };
+  return (
+    <button type="button" disabled={busy} onClick={ignore}
+      className="w-full rounded-md border border-rose-200 px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+      data-testid={`session-payment-ignore-${a.lead_id}`}>
+      {busy ? "Ignoring…" : "Ignore"}
+    </button>
   );
 }
 
@@ -168,7 +190,7 @@ function ExtensionRow({ alert: a, canDecide, onDecided }) {
   };
 
   return (
-    <div className="space-y-1.5 empty:hidden sm:w-40 sm:shrink-0">
+    <div className="space-y-1.5 empty:hidden">
       {requested && (
         <div className="rounded-md border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-[11px] text-violet-800" data-testid={`session-payment-extension-request-${a.lead_id}`}>
           <p className="font-semibold">
@@ -231,7 +253,7 @@ function ExtensionRow({ alert: a, canDecide, onDecided }) {
               requested ? "bg-violet-600 text-white hover:bg-violet-700" : "border border-slate-200 text-slate-700 hover:bg-slate-50"
             }`}
             data-testid={`session-payment-extension-open-${a.lead_id}`}>
-            {requested ? "Review request" : "Extend due date"}
+            {requested ? "Review request" : "Extend Date"}
           </button>
         )
       )}
