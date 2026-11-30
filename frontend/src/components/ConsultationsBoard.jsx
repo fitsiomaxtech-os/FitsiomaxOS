@@ -10592,6 +10592,19 @@ const ConsultationsBoardInner = ({ branchId, viewerRole, mine = false, headChief
                     {/* No helper sentences here (choose a physio / course delivered /
                         reassigning keeps the delivered days) or fee gate note under the
                         buttons: the button and its hover title carry it. */}
+                    {/* Every day of the package already holds a date (completed or booked),
+                        none waiting: nothing left to reassign, so say so in green instead. */}
+                    {treatmentAssigned && !courseDone && totalCourseSessions > 0
+                      && (physioProgress?.days || []).length >= totalCourseSessions
+                      && (physioProgress?.days || []).filter((d) => d.status !== "waiting").length >= totalCourseSessions ? (
+                      <span
+                        className={`inline-flex h-8 items-center justify-center rounded-[2px] border border-emerald-300 bg-emerald-50 font-semibold text-emerald-700 ${ACT_BTN}`}
+                        data-testid="cons-balance-slots-assigned"
+                      >
+                        <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
+                        Balance Slots Assigned
+                      </span>
+                    ) : (
                     <Button
                       size="sm"
                       disabled={(treatmentAssigned && courseDone) || !treatmentFeePaid}
@@ -10615,6 +10628,7 @@ const ConsultationsBoardInner = ({ branchId, viewerRole, mine = false, headChief
                       <Users className="mr-1 h-3.5 w-3.5" />
                       {treatmentAssigned ? "Reassign Physio" : "Assign Physio & Book Sessions"}
                     </Button>
+                    )}
                     {/* Offline <-> Online for the days still to come -- Swap, Mark
                         Online and Online Physio Assign -- now sits behind this one
                         button. The Branch Admin's call, any time in the course. */}
