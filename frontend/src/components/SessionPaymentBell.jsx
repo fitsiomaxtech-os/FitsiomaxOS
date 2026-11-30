@@ -162,14 +162,13 @@ function ExtensionRow({ alert: a, canDecide, onDecided }) {
   const requested = ext.status === "requested";
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(ext.requested_due_date || "");
-  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
   const approve = async () => {
     if (!date || date < todayIso()) { toast.error("Pick a due date today or later"); return; }
     setBusy(true);
     try {
-      await approveSessionPaymentExtension(a.lead_id, date, note);
+      await approveSessionPaymentExtension(a.lead_id, date, "");
       toast.success(`Extended to ${date} — ${a.name}'s remaining sessions can go ahead`);
       setOpen(false);
       onDecided();
@@ -181,7 +180,7 @@ function ExtensionRow({ alert: a, canDecide, onDecided }) {
   const reject = async () => {
     setBusy(true);
     try {
-      await rejectSessionPaymentExtension(a.lead_id, note);
+      await rejectSessionPaymentExtension(a.lead_id, "");
       toast.success("Request rejected — sessions stay on hold until paid");
       setOpen(false);
       onDecided();
@@ -220,7 +219,7 @@ function ExtensionRow({ alert: a, canDecide, onDecided }) {
               {requested ? "Review request" : "Extend Date"}
             </button>
           </DialogTrigger>
-          <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-[680px] overflow-y-auto rounded-[4px] border-[#EFEAE0] bg-[#FDFCF8] p-5 sm:rounded-[4px] sm:p-6"
+          <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-[440px] overflow-y-auto rounded-[4px] border-[#EFEAE0] bg-[#FDFCF8] p-4 sm:rounded-[4px] sm:p-5"
             data-testid={`session-payment-extension-form-${a.lead_id}`}>
             <DialogHeader className="pr-6 text-left">
               <DialogTitle>{requested ? "Review extension request" : "Extend Date"}</DialogTitle>
@@ -234,18 +233,12 @@ function ExtensionRow({ alert: a, canDecide, onDecided }) {
                 {ext.reason && <p className="mt-1 break-words">{ext.reason}</p>}
               </div>
             )}
-            <div className="grid gap-5 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div className="min-w-0">
               <div className="min-w-0">
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">New due date</p>
                 <MilkCalendar value={date} onChange={setDate} min={todayIso()} accent="amber" size="lg"
                   className="rounded-[4px]" testid={`session-payment-extension-date-${a.lead_id}`} />
               </div>
-              <label className="block text-sm font-medium text-slate-600">
-                Note (optional)
-                <textarea rows={5} value={note} onChange={(e) => setNote(e.target.value)}
-                  placeholder="Add a note about this extension"
-                  className="mt-2 block w-full resize-y rounded border border-[#EFEAE0] bg-white px-3 py-2 text-sm font-normal text-slate-800" />
-              </label>
             </div>
             <div className="flex flex-wrap justify-end gap-2 border-t border-[#EFEAE0] pt-4">
               <button type="button" disabled={busy} onClick={() => setOpen(false)}
