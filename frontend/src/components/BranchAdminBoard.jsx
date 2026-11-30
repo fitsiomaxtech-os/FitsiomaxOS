@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadSession } from "@/lib/session";
+import { isBranchLeadVisible } from "@/lib/branchLeadVisibility";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import {
   Calendar,
@@ -1268,7 +1269,9 @@ export const BranchAdminBoard = ({ branchId, embedded = false, branchPicker = nu
     }
   };
 
-  useEffect(() => { loadBoard(); }, [loadBoard]);
+  // Consultation edits its own board. Refetch on tab changes so returning to Leads
+  // reads the saved Quit status instead of the earlier branch-board snapshot.
+  useEffect(() => { loadBoard(); }, [loadBoard, activeView]);
   useEffect(() => { stagesList("consultation").then(setConsultationStages).catch(() => {}); }, []);
 
   // Branch Stages come with the board rather than from /stages, because which ones this
@@ -1721,7 +1724,9 @@ export const BranchAdminBoard = ({ branchId, embedded = false, branchPicker = nu
   }, [onConsultationTab, quickDate]);
 
   const filteredLeads = useMemo(() => {
-    let list = leads;
+    // Shared by desktop/mobile rows, stage counts and exports. Keep the full record
+    // available to Consultation's Quit history, but remove it from Branch Leads.
+    let list = leads.filter(isBranchLeadVisible);
     if (effectiveDateFilter) {
       const from = effectiveDateFilter.from?.getTime();
       const to = effectiveDateFilter.to?.getTime();
