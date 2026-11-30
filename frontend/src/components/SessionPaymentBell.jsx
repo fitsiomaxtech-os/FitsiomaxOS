@@ -85,12 +85,12 @@ export function SessionPaymentList({ data, status, onReload, onRetry, canDecide 
             <div key={a.lead_id} className="flex flex-col gap-3 bg-white py-3 sm:flex-row sm:items-center" data-testid={`session-payment-alert-${a.lead_id}`}>
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                  <p className="break-words text-[10px] font-semibold text-slate-900">{a.name}</p>
-                  <p className="break-words text-[10px] text-slate-500">
+                  <p className="break-words text-[12px] font-semibold uppercase text-slate-900">{a.name}</p>
+                  <p className="break-words text-[12px] uppercase text-slate-500">
                     {[a.patient_number, a.branch_name, a.physio_name && `Physio: ${a.physio_name}`].filter(Boolean).join(" · ")}
                   </p>
                 </div>
-                <p className="text-[10px] text-slate-600">
+                <p className="text-[12px] uppercase text-slate-600">
                   Due balance of <strong className="font-semibold text-rose-600">{rs(a.balance)}</strong>
                   <span className="mx-1.5 text-slate-300">-</span>
                   Paid <strong className="font-semibold text-slate-800">{a.paid_sessions} / {a.total_sessions}</strong>
