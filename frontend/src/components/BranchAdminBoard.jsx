@@ -5694,7 +5694,7 @@ function BranchLeadModal({ lead, branchId, stages, consultationQuitStage = null,
                       if (isMirror || blockedFromAppointment || stageLocked) return;
                       if (stage === appointmentStageName) {
                         setApptDraft({
-                          appointment_date: lead.appointment_date || new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+                          appointment_date: lead.appointment_date || todayIso(),
                           // Left blank unless this lead already holds one. Nothing is
                           // guessed: an hour typed into the field by the screen rather
                           // than by the desk is an hour nobody agreed with the patient.

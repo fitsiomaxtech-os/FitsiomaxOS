@@ -64,14 +64,13 @@ export function PreSalesAppointmentDialog({ lead, branchId: ownBranchId = "", br
   const [branchId, setBranchId] = useState(ownBranchId || "");
   const branchInfo = branches.find((b) => b.id === branchId) || null;
   const [draft, setDraft] = useState(() => {
-    const tomorrow = toIso(new Date(Date.now() + 86400000));
     return {
       step: "visit",
       visit_type: "",
       visit_package_id: "",
       visit_package: null,
       visit_package_amount: null,
-      appointment_date: lead.appointment_date && lead.appointment_date >= todayIso() ? lead.appointment_date : tomorrow,
+      appointment_date: lead.appointment_date && lead.appointment_date >= todayIso() ? lead.appointment_date : todayIso(),
       appointment_time: lead.appointment_time || "",
       physio_id: lead.assigned_physio_id || "",
       duration: null,
