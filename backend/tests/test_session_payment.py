@@ -1,6 +1,11 @@
 """Paid-session alerts: a Treatment Fee collected for some of the sessions tells the branch
 when the sessions paid for have been used up."""
 from routers.v3_session_payment import alert_message, payment_alert, sessions_paid_for
+import asyncio
+from types import SimpleNamespace
+
+import pytest
+import routers.v3_session_payment as session_payment
 
 
 def _lead(installments, sessions=14, price=11200):
@@ -116,3 +121,41 @@ def test_unpaid_allowed_releases_the_hold_but_keeps_the_alert():
     assert payment_hold(lead, 12) is None
     assert payment_hold(lead, 13) is None
     assert payment_alert(lead, 12)["level"] == "due"
+
+
+@pytest.mark.parametrize("stage", ["Quit", "Cancel"])
+@pytest.mark.parametrize("completed", [11, 12, 14])
+def test_quit_has_no_session_alert_but_retains_balance(stage, completed):
+    lead = {**BALA, "consultation_stage": stage, "branch_stage": "Appointment"}
+    assert payment_alert(lead, completed) is None
+    assert sessions_paid_for(lead)["balance"] == 1600
+
+
+def test_payments_popup_counts_only_active_patients(monkeypatch):
+    rows = [
+        {**BALA, "id": "quit", "consultation_stage": "Quit", "session_payment_extension": {"status": "requested"}},
+        {**BALA, "id": "legacy", "consultation_stage": "Cancel"},
+        {**BALA, "id": "active", "consultation_stage": "Physio Assign"},
+        {**BALA, "id": "last", "consultation_stage": "Rehab"},
+    ]
+
+    class Collection:
+        def __init__(self, docs):
+            self.docs = docs
+
+        def find(self, query, projection):
+            return self
+
+        async def to_list(self, limit):
+            return self.docs
+
+    async def counts(ids):
+        return {i: {"completed": 11 if i == "last" else 12, "total": 14} for i in ids}
+
+    monkeypatch.setattr(session_payment, "v3_col", lambda name: Collection(rows if name == "leads" else []))
+    monkeypatch.setattr(session_payment, "_completed_counts", counts)
+    result = asyncio.run(session_payment.session_payment_alerts(SimpleNamespace(role="super_admin")))
+    assert [a["lead_id"] for a in result["alerts"]] == ["active", "last"]
+    assert result["due"] == 1
+    assert result["last_paid"] == 1
+    assert result["extension_requests"] == 0

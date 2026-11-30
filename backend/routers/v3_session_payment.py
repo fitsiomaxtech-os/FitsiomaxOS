@@ -38,6 +38,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from database import v3_col
+from constants import CONSULTATION_QUIT_STAGE, CONSULTATION_QUIT_STAGE_FORMER
 from deps import v3_require_roles, is_branch_admin_role
 from email_utils import send_email, smtp_configured
 from schemas.v3 import V3UserOut
@@ -94,6 +95,10 @@ def sessions_paid_for(lead: dict, total_sessions: int = 0) -> Optional[dict]:
 
 def payment_alert(lead: dict, completed: int, total_sessions: int = 0) -> Optional[dict]:
     """The alert for one client given how many treatment days they have had, or None."""
+    # Quit ends the treatment workflow. An unpaid installment remains on the financial
+    # record, but must not prompt staff to extend or collect for the next session here.
+    if lead.get("consultation_stage") in (CONSULTATION_QUIT_STAGE, CONSULTATION_QUIT_STAGE_FORMER):
+        return None
     paid = sessions_paid_for(lead, total_sessions)
     if not paid or completed <= 0:
         return None
