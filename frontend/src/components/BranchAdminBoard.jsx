@@ -3030,14 +3030,14 @@ export const BranchAdminBoard = ({ branchId, embedded = false, branchPicker = nu
                 <UserPlus className="h-4 w-4 max-sm:h-3.5 max-sm:w-3.5" />
               </Button>
             )}
-            {/* Branch Leads only, between Create Lead and Pull from Sheet: the Add New Lead
-                form as a fresh one-time link to WhatsApp to the patient. From sm up; on a
+            {/* Branch Leads only, between Create Lead and Pull from Sheet: the Consultation
+                form's steps as a fresh one-time link to WhatsApp to a new patient. From sm up; on a
                 phone it is in the Settings gear's menu, the row being full there. */}
             {!onConsultationTab && (
               <Button
                 onClick={() => setShowLeadLink(true)}
-                title="Share New Lead form link"
-                aria-label="Share New Lead form link"
+                title="Share Consultation Form link (New Lead)"
+                aria-label="Share Consultation Form link (New Lead)"
                 className="hidden h-10 w-10 shrink-0 bg-violet-600 p-0 hover:bg-violet-700 sm:inline-flex"
                 data-testid="branch-share-lead-link-btn"
               >
@@ -3097,7 +3097,7 @@ export const BranchAdminBoard = ({ branchId, embedded = false, branchPicker = nu
                   {activeView === "pipeline" && (
                     <DropdownMenuItem onSelect={() => setShowLeadLink(true)} className="gap-2.5 py-2 sm:hidden" data-testid="branch-toolbar-settings-menu-lead-link">
                       <Link2 aria-hidden className="h-4 w-4 shrink-0 text-violet-600" />
-                      <span className="min-w-0 flex-1 truncate text-sm text-slate-800">Share New Lead Link</span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-slate-800">Consultation Form Link</span>
                     </DropdownMenuItem>
                   )}
                 </DropdownMenuContent>

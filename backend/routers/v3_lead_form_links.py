@@ -1,18 +1,23 @@
-"""New Lead form links: the Add New Lead popup, sent to the patient to fill themselves.
+"""New Lead links: the Consultation Form's steps, sent to a new patient to fill themselves.
 
 Branch Admin > Leads toolbar > Share link icon. Each press mints a fresh, unguessable token
 (one link per patient) kept in `lead_form_links` against the board's branch -- or, on an
 online arm's board, against no branch and the arm's department. The public page at
-/lead-form/<token> asks the patient the Add New Lead popup's Lead Details, and sending it
-files the lead exactly as the popup would (see v3_manual_lead in v3_leads.py): on the
-branch's opening stage, with a patient number, logged as created.
+/lead-form/<token> is the client Consultation Form link's own steps (ClientFormStages),
+blank but for today's date and the branch.
+
+Sending it does two things at once:
+  * files the lead, as Add New Lead would (see v3_manual_lead in v3_leads.py): on the
+    branch's opening stage, with a patient number, logged as created;
+  * keeps the answers as that lead's Consultation Form (v3_consultation_forms.py), tied by
+    lead_id and marked filled by the client, so the lead's Form button opens them.
 
 One submission per link: once sent, the link answers "already submitted", so a link
 forwarded around cannot file the same patient twice or file strangers onto the branch.
 """
 import re
 import uuid
-from typing import Optional
+from typing import Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -20,6 +25,7 @@ from pydantic import BaseModel
 from database import v3_col
 from deps import is_branch_admin_role, v3_require_roles, vertical_names_an_arm
 from physio_scope import user_branch_ids
+from routers.v3_consultation_forms import CLIENT_FIELDS, COL as FORMS_COL, FIELDS, _clean, _offline_branch_names
 from schemas.v3 import V3UserOut
 from stage_utils import first_branch_stage_for, first_branch_stage_for_branch, lead_created_row
 from utils import generate_patient_number, now_iso
@@ -29,7 +35,8 @@ router = APIRouter(prefix="/api/v3", tags=["lead-form-links"])
 
 COL = "lead_form_links"
 SOURCE = "Shared Link"
-MAX_LEN = 500
+# The lead's Condition column is one line; the whole answer stays on the form.
+CONDITION_MAX = 300
 
 
 class LeadFormLinkCreate(BaseModel):
@@ -39,18 +46,7 @@ class LeadFormLinkCreate(BaseModel):
 
 
 class LeadFormSubmit(BaseModel):
-    name: str = ""
-    phone: str = ""
-    alternative_phone: Optional[str] = ""
-    email: Optional[str] = ""
-    address: Optional[str] = ""
-    city: Optional[str] = ""
-    state: Optional[str] = ""
-    condition: Optional[str] = ""
-    months_of_pain: Optional[str] = ""
-    age: Optional[str] = ""
-    gender: Optional[str] = ""
-    occupation: Optional[str] = ""
+    fields: Dict[str, Optional[str]] = {}
 
 
 @router.post("/lead-form-links")
@@ -88,45 +84,36 @@ async def _by_token(token: str) -> dict:
     return row
 
 
+async def _branch_name(branch_id: Optional[str]) -> str:
+    if not branch_id:
+        return ""
+    row = await v3_col("branches").find_one({"id": branch_id}, {"_id": 0, "branch_name": 1}) or {}
+    return row.get("branch_name") or ""
+
+
 @router.get("/public/lead-form/{token}")
 async def public_get_lead_form(token: str):
     row = await _by_token(token)
-    branch = {}
-    if row.get("branch_id"):
-        branch = await v3_col("branches").find_one({"id": row["branch_id"]}, {"_id": 0, "branch_name": 1}) or {}
     return {
-        "branch_name": branch.get("branch_name") or "",
+        "branch_name": await _branch_name(row.get("branch_id")),
+        "branches": await _offline_branch_names(),
         "status": "open" if row.get("status") == "open" else "submitted",
     }
 
 
-def _txt(v) -> str:
-    s = str(v or "").strip()
-    if len(s) > MAX_LEN:
-        raise HTTPException(status_code=400, detail="One of the answers is too long")
-    return s
-
-
-def _num(v) -> Optional[int]:
-    s = str(v or "").strip()
-    if not s:
-        return None
-    if not s.isdigit() or int(s) > 1200:
-        raise HTTPException(status_code=400, detail="Age and months must be numbers")
-    return int(s)
+def _int(v: str) -> Optional[int]:
+    return int(v) if v.isdigit() and 0 < int(v) <= 120 else None
 
 
 @router.post("/public/lead-form/{token}")
 async def public_submit_lead_form(token: str, payload: LeadFormSubmit):
     row = await _by_token(token)
     if row.get("status") != "open":
-        raise HTTPException(status_code=409, detail="This form has already been submitted.")
-    name = _txt(payload.name)
-    phone = re.sub(r"\D", "", payload.phone or "")
-    if not name:
-        raise HTTPException(status_code=400, detail="Enter your name")
-    if not re.fullmatch(r"\d{10}", phone):
-        raise HTTPException(status_code=400, detail="Phone must be exactly 10 digits")
+        raise HTTPException(status_code=409, detail="This form has already been submitted. Contact the clinic to change it.")
+    answers = _clean(payload.fields, keys=CLIENT_FIELDS)
+    phone = answers["contact_no"]
+    if not 6 <= len(re.sub(r"\D", "", phone)) <= 15:
+        raise HTTPException(status_code=400, detail="Please enter a valid mobile number")
 
     # Claim the link before filing, so two quick sends cannot both create a lead.
     now = now_iso()
@@ -135,7 +122,7 @@ async def public_submit_lead_form(token: str, payload: LeadFormSubmit):
         {"$set": {"status": "submitted", "submitted_at": now}},
     )
     if not claimed.modified_count:
-        raise HTTPException(status_code=409, detail="This form has already been submitted.")
+        raise HTTPException(status_code=409, detail="This form has already been submitted. Contact the clinic to change it.")
 
     branch_id = row.get("branch_id") or None
     department = row.get("department") or ""
@@ -147,12 +134,13 @@ async def public_submit_lead_form(token: str, payload: LeadFormSubmit):
     else:
         branch_stage = None
     patient_number = await generate_patient_number(branch_id, at=now) if branch_id else None
+    condition = answers["symptoms_root_cause"].replace("\n", " ")
     lead = {
         "id": str(uuid.uuid4()),
         "patient_number": patient_number,
-        "name": name,
+        "name": answers["name"],
         "phone": phone,
-        "email": _txt(payload.email),
+        "email": answers["mail_id"],
         "vertical": vertical,
         "source_tab": SOURCE,
         "source_type": "manual",
@@ -161,25 +149,45 @@ async def public_submit_lead_form(token: str, payload: LeadFormSubmit):
         "branch_stage": branch_stage,
         "notes": None,
         "extra_fields": {},
-        "alternative_phone": _txt(payload.alternative_phone),
-        "address": _txt(payload.address),
-        "city": _txt(payload.city),
-        "state": _txt(payload.state),
+        "alternative_phone": "",
+        "address": "",
+        "city": answers["place"],
+        "state": "",
         "location": "",
         "department": department,
-        "condition": _txt(payload.condition),
-        "months_of_pain": _num(payload.months_of_pain),
-        "age": _num(payload.age),
-        "gender": _txt(payload.gender),
-        "occupation": _txt(payload.occupation),
+        "condition": condition[:CONDITION_MAX],
+        "months_of_pain": None,
+        "age": _int(answers["age"]),
+        "gender": answers["sex"],
+        "occupation": answers["nature_of_job"],
         "expected_consultation_date": "",
         "lead_data": {},
         "created_at": now,
         "updated_at": now,
     }
+    by = f"{answers['name']} (client)"
     await v3_col("leads").insert_one(lead.copy())
     await v3_col("lead_activity").insert_one(
-        lead_created_row(lead, f"{name} (client)", "client", f"filled the link sent by {row.get('created_by') or 'the clinic'}"),
+        lead_created_row(lead, by, "client", f"filled the Consultation Form link sent by {row.get('created_by') or 'the clinic'}"),
     )
-    await v3_col(COL).update_one({"token": token}, {"$set": {"lead_id": lead["id"]}})
+
+    # The answers as the lead's Consultation Form. Forms are kept per branch, so a link
+    # from an online arm's board (no branch) files the lead alone.
+    form_id = None
+    if branch_id:
+        form_id = str(uuid.uuid4())
+        await v3_col(FORMS_COL).insert_one({
+            "id": form_id,
+            "branch_id": branch_id,
+            **{k: "" for k in FIELDS},
+            **answers,
+            "lead_id": lead["id"],
+            "client_status": "submitted",
+            "client_submitted_at": now,
+            "created_by": by,
+            "created_at": now,
+            "updated_by": by,
+            "updated_at": now,
+        })
+    await v3_col(COL).update_one({"token": token}, {"$set": {"lead_id": lead["id"], "form_id": form_id}})
     return {"submitted": True}

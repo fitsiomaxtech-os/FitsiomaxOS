@@ -6,8 +6,8 @@ import { toast } from "@/components/ui/sonner";
 import { createLeadFormLink, leadFormLink } from "@/lib/api";
 
 /**
- * Branch Admin > Leads toolbar > Share link: the Add New Lead popup as a link the patient
- * fills themselves (pages/ClientLeadFormPage). Opening this mints a fresh one-time link;
+ * Branch Admin > Leads toolbar > Share link: the Consultation Form's steps as a link a new
+ * patient fills themselves (pages/ClientLeadFormPage), creating the lead. Opening this mints a fresh one-time link;
  * New Link mints another for the next patient. Copy, WhatsApp or Open it.
  */
 export const LeadFormShareDialog = ({ branchId, department = null, onClose }) => {
@@ -32,7 +32,7 @@ export const LeadFormShareDialog = ({ branchId, department = null, onClose }) =>
   useEffect(() => { mint(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const link = token ? leadFormLink(token) : "";
-  const message = `Hi, please fill in your details using this link and our team will contact you:\n${link}`;
+  const message = `Hi, please fill your Fitsiomax consultation form using this link:\n${link}`;
 
   const copy = async () => {
     try {
@@ -50,9 +50,9 @@ export const LeadFormShareDialog = ({ branchId, department = null, onClose }) =>
       <div className="w-full max-w-md rounded-[4px] bg-white p-5 shadow-xl">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="flex items-center gap-2 text-base font-semibold text-slate-800"><Link2 className="h-4 w-4 text-sky-600" />New Lead form link</p>
+            <p className="flex items-center gap-2 text-base font-semibold text-slate-800"><Link2 className="h-4 w-4 text-sky-600" />Consultation Form link — New Lead</p>
             <p className="mt-1 text-xs text-slate-500">
-              The patient fills the Add New Lead details; sending it creates the lead here. One link per patient — use New Link for the next one.
+              The patient fills the Consultation Form; sending it creates the lead here with their form attached. One link per patient — use New Link for the next one.
             </p>
           </div>
           <button type="button" onClick={onClose} className="rounded-full p-1 text-slate-400 hover:bg-slate-100" aria-label="Close" data-testid="lead-form-share-close"><X className="h-4 w-4" /></button>
