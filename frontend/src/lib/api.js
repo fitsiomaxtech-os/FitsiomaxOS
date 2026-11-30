@@ -1401,3 +1401,13 @@ export const setPastDataSheetBranch = async (sheetId, branchId) => (
 ).data;
 // An archived (already disconnected) sheet taken off the list for good.
 export const deletePastDataArchived = async (sheetId) => (await api.delete(`/past-data/archived/${sheetId}`)).data;
+
+// Settings > Data Export: Staff and Patients data as one ZIP (CSV + JSON per table), with
+// every login credential and Client Portal account left out server side. Super Admin only.
+export const getDataExportSummary = async () => (await api.get("/data-export/summary")).data;
+export const downloadDataExport = async (scope) => {
+  const res = await api.get("/data-export/download", { params: { scope }, responseType: "blob", timeout: 0 });
+  const cd = res.headers?.["content-disposition"] || "";
+  const m = /filename="?([^";]+)"?/i.exec(cd);
+  return { blob: res.data, filename: m ? m[1] : `Fitsiomax_${scope}_Data.zip` };
+};
