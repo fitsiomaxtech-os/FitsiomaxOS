@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, DatabaseBackup, EyeOff, Lock, Palette, PanelTopClose, Trash2, Wallet, X } from "lucide-react";
+import { AlertTriangle, EyeOff, Lock, Palette, PanelTopClose, Trash2, Wallet, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -140,12 +140,12 @@ const HIDE_TAB_GROUPS = [
 
 // The six pages inside the zone, all behind the same developer password.
 const SUB_TABS = [
-  { key: "hide_features", label: "Features", icon: EyeOff, tone: "text-amber-600", activeBg: "bg-amber-50" },
-  { key: "hide_tab", label: "Hide Tab", icon: PanelTopClose, tone: "text-teal-600", activeBg: "bg-teal-50" },
-  { key: "payment_modes", label: "Payment Modes", icon: Wallet, tone: "text-sky-600", activeBg: "bg-sky-50" },
-  { key: "theme", label: "Appearance", icon: Palette, tone: "text-violet-600", activeBg: "bg-violet-50" },
-  { key: "danger", label: "Danger Zone", icon: AlertTriangle, tone: "text-red-600", activeBg: "bg-red-50" },
-  { key: "backup", label: "Backup", icon: DatabaseBackup, tone: "text-emerald-600", activeBg: "bg-emerald-50" },
+  { key: "hide_features", label: "Features" },
+  { key: "hide_tab", label: "Hide Tab" },
+  { key: "payment_modes", label: "Payment Modes" },
+  { key: "theme", label: "Appearance" },
+  { key: "danger", label: "Danger Zone" },
+  { key: "backup", label: "Backup" },
 ];
 
 /**
@@ -587,29 +587,34 @@ export const DeveloperZone = () => {
             </button>
           </div>
         </div>
-        {/* The sub-tabs, in the shape the Settings switcher draws its pills. */}
-        <div className="mx-auto max-w-5xl px-4 pb-3 sm:px-6">
-          <div className="flex flex-wrap gap-1.5 rounded-lg bg-slate-100 p-1" data-testid="developer-zone-subtabs">
-            {SUB_TABS.map((t) => {
-              const Icon = t.icon;
-              const active = subTab === t.key;
-              return (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setSubTab(t.key)}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-semibold transition ${active ? `${t.activeBg} ${t.tone} shadow-sm` : "text-slate-500 hover:bg-white/60"}`}
-                  data-testid={`developer-zone-subtab-${t.key}`}
-                >
-                  <Icon className="h-4 w-4" />{t.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </div>
 
-      <div className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6">
+      <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-5 sm:flex-row sm:gap-5 sm:px-6">
+        {/* The pages as a list down the left, text only, the way My Profile lists its
+            sections. Below sm, a grid of three so all six stay on screen. */}
+        <nav
+          aria-label="Developer Access"
+          className="shrink-0 gap-1 rounded-lg border border-slate-200 bg-white p-2 text-xs max-sm:grid max-sm:grid-cols-3 sm:sticky sm:top-20 sm:flex sm:w-48 sm:flex-col sm:self-start sm:p-3 sm:text-sm"
+          data-testid="developer-zone-subtabs"
+        >
+          {SUB_TABS.map((t) => {
+            const active = subTab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setSubTab(t.key)}
+                aria-current={active ? "page" : undefined}
+                className={`rounded-md px-3 py-2 text-left transition focus-visible:outline-sky-600 max-sm:px-2 max-sm:text-center max-sm:leading-tight ${active ? "bg-sky-100/70 font-semibold text-sky-700 sm:shadow-[inset_3px_0_0_#0284C7]" : "text-slate-600 hover:bg-slate-50 hover:text-slate-800"}`}
+                data-testid={`developer-zone-subtab-${t.key}`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="min-w-0 flex-1 space-y-5">
         {subTab === "backup" && <DeveloperBackup devPassword={devPassword} onRefused={resetFailed} />}
 
         {subTab === "danger" && (
@@ -838,6 +843,7 @@ export const DeveloperZone = () => {
             </CardContent>
           </Card>
         )}
+        </div>
       </div>
     </div>
   );
