@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { MilkCalendar } from "@/components/ui/milk-calendar";
 import { toast } from "@/components/ui/sonner";
 import { approveSessionPaymentExtension, getSessionPaymentAlerts, ignoreSessionPaymentAlert, rejectSessionPaymentExtension } from "@/lib/api";
@@ -220,12 +220,10 @@ function ExtensionRow({ alert: a, canDecide, onDecided }) {
             </button>
           </DialogTrigger>
           <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-[440px] overflow-y-auto rounded-[4px] border-[#EFEAE0] bg-[#FDFCF8] p-4 sm:rounded-[4px] sm:p-5"
+            aria-describedby={undefined}
             data-testid={`session-payment-extension-form-${a.lead_id}`}>
-            <DialogHeader className="pr-6 text-left">
-              <DialogTitle>{requested ? "Review extension request" : "Extend Date"}</DialogTitle>
-              <DialogDescription>
-                {a.name} ? Due balance {rs(a.balance)}. Allow remaining sessions until the selected due date.
-              </DialogDescription>
+            <DialogHeader className="flex-row items-center space-y-0 pr-6 text-left">
+              <DialogTitle className="truncate">{requested ? "Review extension request" : "Extend Date"}</DialogTitle>
             </DialogHeader>
             {requested && (
               <div className="rounded border border-violet-200 bg-violet-50 p-3 text-sm text-violet-800">
@@ -235,16 +233,11 @@ function ExtensionRow({ alert: a, canDecide, onDecided }) {
             )}
             <div className="min-w-0">
               <div className="min-w-0">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">New due date</p>
                 <MilkCalendar value={date} onChange={setDate} min={todayIso()} accent="amber" size="lg"
                   className="rounded-[4px]" testid={`session-payment-extension-date-${a.lead_id}`} />
               </div>
             </div>
-            <div className="flex flex-wrap justify-end gap-2 border-t border-[#EFEAE0] pt-4">
-              <button type="button" disabled={busy} onClick={() => setOpen(false)}
-                className="rounded-md border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-white disabled:opacity-50">
-                Cancel
-              </button>
+            <div className="flex flex-nowrap items-center justify-end gap-2 whitespace-nowrap border-t border-[#EFEAE0] pt-4">
               {requested && (
                 <button type="button" disabled={busy} onClick={reject}
                   className="rounded-md border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
@@ -255,7 +248,7 @@ function ExtensionRow({ alert: a, canDecide, onDecided }) {
               <button type="button" disabled={busy || !date || date < todayIso()} onClick={approve}
                 className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                 data-testid={`session-payment-extension-approve-${a.lead_id}`}>
-                {busy ? "Saving?" : "Allow sessions"}
+                {busy ? "Saving..." : "Allow sessions"}
               </button>
             </div>
           </DialogContent>
