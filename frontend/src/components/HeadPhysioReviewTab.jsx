@@ -77,10 +77,11 @@ const WeekReviewCard = ({ week, clinical, client, current }) => {
         )}
       </div>
 
-      {client.length > 0 && (
       <div className="mt-2">
         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Client's Weekly Review</p>
-        {client.map((c) => (
+        {client.length === 0 ? (
+          <p className="mt-0.5 text-xs italic text-slate-400">The client hasn't filled this week's review yet.</p>
+        ) : client.map((c) => (
           <div key={c.id} className="mt-1">
             <div className="flex items-center gap-1.5">
               {c.track === "rehab" && <span className="text-[10px] font-semibold text-violet-600">Rehab</span>}
@@ -100,7 +101,6 @@ const WeekReviewCard = ({ week, clinical, client, current }) => {
           </div>
         ))}
       </div>
-      )}
 
       {/* The open review's own notes are already on the page around this card. */}
       {clinical && !current && (
@@ -539,13 +539,15 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
 
       {draft && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-3" data-testid="hp-review-modal">
-          <div className="flex h-[650px] max-h-[92vh] w-full max-w-[875px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4">
-              <p className="min-w-0 truncate whitespace-nowrap text-[16px] uppercase text-slate-400" data-testid="hp-review-modal-title">
-                <span className="font-semibold text-slate-500">{draft.review.lead_name}</span>
-                {" · "}{draft.review.treatment_days} treatment days · review {dmy(draft.review.review_date)}
-              </p>
-              <button onClick={() => setDraft(null)} className="shrink-0 rounded-lg border-2 border-orange-200 bg-orange-100 p-2 text-orange-600 hover:bg-orange-200" data-testid="hp-review-close">
+          <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
+              <div>
+                <p className="text-lg font-bold text-slate-800">{draft.review.lead_name}</p>
+                <p className="text-xs text-slate-500">
+                  {draft.review.treatment_days} treatment days · review {dmy(draft.review.review_date)}
+                </p>
+              </div>
+              <button onClick={() => setDraft(null)} className="rounded-lg border-2 border-orange-200 bg-orange-100 p-2 text-orange-600 hover:bg-orange-200" data-testid="hp-review-close">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -553,7 +555,7 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
             {/* The review is a judgement on a week of treatment, and until now the only
                 thing in front of the person writing it was the physio's one summary note.
                 The days themselves — what was done each session — sat on another board. */}
-            <div className="flex shrink-0 justify-center gap-1 border-b border-slate-200 px-5 py-2" data-testid="hp-review-modal-tabs">
+            <div className="flex shrink-0 gap-1 border-b border-slate-200 px-5 py-2" data-testid="hp-review-modal-tabs">
               {[
                 { key: "write", label: reviewDone ? "The Review" : "Write Review" },
                 { key: "days", label: `Treatment Days${dayBook.totalDays ? ` (${dayBook.totalDays})` : ""}` },
@@ -637,11 +639,6 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
                     onChange={(e) => setDraft({ ...draft, head_physio_notes: e.target.value })}
                     data-testid="hp-review-notes"
                   />
-                  <div className="mt-3 flex justify-end">
-                    <Button className="bg-emerald-600 text-white hover:bg-emerald-700" onClick={submit} disabled={saving} data-testid="hp-review-submit">
-                      {saving ? "Saving..." : "Complete Review"}
-                    </Button>
-                  </div>
                 </div>
               )}
             </div>
@@ -657,6 +654,17 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
                 </p>
               ) : (
                 <>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    What the physio treated each session with
+                  </p>
+                  {/* The window this review is a judgement on, said once at the top rather
+                      than as a heading over the days: the list below runs the whole course
+                      now, and the reader still needs to know which of those days this
+                      review answers for. */}
+                  <p className="mb-3 mt-0.5 text-[11px] text-slate-400">
+                    This review covers Days {dayBook.reviewFrom}–{dayBook.reviewTo}. Earlier weeks are here too — open one to read it.
+                  </p>
+
                   <div className="space-y-2">
                     {dayBook.weeks.map((w) => {
                       const open = openWeeks.has(w.week);
@@ -783,6 +791,18 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
               <LeadDocuments leadId={draft.review.lead_id} kind="" canEdit onChanged={setDocCount} />
             </div>
 
+            <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
+              {reviewDone ? (
+                <Button variant="outline" onClick={() => setDraft(null)} data-testid="hp-review-cancel">Close</Button>
+              ) : (
+                <>
+                  <Button variant="outline" onClick={() => setDraft(null)} data-testid="hp-review-cancel">Cancel</Button>
+                  <Button className="bg-emerald-600 text-white hover:bg-emerald-700" onClick={submit} disabled={saving} data-testid="hp-review-submit">
+                    {saving ? "Saving..." : "Complete Review"}
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}
