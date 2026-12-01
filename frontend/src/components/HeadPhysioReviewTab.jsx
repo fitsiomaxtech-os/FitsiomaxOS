@@ -160,9 +160,8 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
   const [sessionState, setSessionState] = useState({ loading: false, failed: false, sessions: [] });
   const [docCount, setDocCount] = useState(0);
   const [saving, setSaving] = useState(false);
-  // Which week bars the reader has opened or shut by hand; null means "whatever this
-  // review covers", which is what a freshly opened popup should be showing.
-  const [weekOverride, setWeekOverride] = useState(null);
+  // Every week starts closed; the reader opens individual weeks by hand.
+  const [openWeeks, setOpenWeeks] = useState(() => new Set());
   // Every week's reviews on the open patient — the clinical ones and the client's weekly
   // review form — fetched with the popup, not with the list.
   const [weekReviews, setWeekReviews] = useState({ reviews: [], client_weeks: [] });
@@ -267,7 +266,7 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
     if (!leadId) return;
     let cancelled = false;
     setDraftTab("write");
-    setWeekOverride(null);
+    setOpenWeeks(new Set());
     setSessionState({ loading: true, failed: false, sessions: [] });
     setWeekReviews({ reviews: [], client_weeks: [] });
     hpLeadWeekReviews(leadId)
@@ -286,9 +285,7 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
    * The tab used to show only the block this review is a judgement on, and nothing else —
    * so a Consultant on a patient's third review could read days 15–21 and had no way at
    * all to see what the two weeks before them had been treated with. The earlier weeks are
-   * here now, each behind its own one-line bar, shut until it is asked for: the week this
-   * review covers is the one that opens on its own, and the rest are a click away rather
-   * than a board away.
+   * here now, each behind its own one-line bar, shut until manually opened.
    *
    * Days are numbered by DATE rather than by position in the session list, because the
    * count a review carries is a count of dates: a patient on rehab and a treatment package
@@ -339,7 +336,7 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
           lastDay,
           dayCount: new Set(days).size,
           from: String(rows[0].slot_time).slice(0, 10),
-          // Open on its own, and badged. A week that only overlaps the window still counts
+          // Badged when in the review window. A week that only overlaps it still counts
           // as part of it — the window slides by seven days and a fixed week does not, so
           // days 6-12 sit across weeks one and two and both hold days being judged here.
           inReview: lastDay >= reviewFrom && firstDay <= reviewTo,
@@ -348,18 +345,12 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
     return { weeks, reviewFrom, reviewTo, totalDays: dates.length };
   }, [sessionState.sessions, draft?.review?.treatment_days, draft?.review?.covers_from_day]);
 
-  // Null until somebody opens or shuts one, so the weeks this review covers stay open by
-  // default without an effect writing state the moment the popup loads its days.
-  const defaultOpenWeeks = useMemo(
-    () => new Set(dayBook.weeks.filter((w) => w.inReview).map((w) => w.week)),
-    [dayBook.weeks],
-  );
-  const openWeeks = weekOverride || defaultOpenWeeks;
+  // Loading sessions never opens a week; only an explicit click changes this set.
   const toggleWeek = (week) => {
     const next = new Set(openWeeks);
     if (next.has(week)) next.delete(week);
     else next.add(week);
-    setWeekOverride(next);
+    setOpenWeeks(next);
   };
 
   // Week number -> that week's clinical review and client forms. The open review's own
@@ -539,15 +530,13 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
 
       {draft && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-3" data-testid="hp-review-modal">
-          <div className="flex h-[650px] max-h-[92vh] w-full max-w-[875px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4">
-              <div className="min-w-0 space-y-2 text-[16px] uppercase text-slate-400" data-testid="hp-review-modal-title">
-                <p className="truncate font-semibold" title={draft.review.lead_name}>{draft.review.lead_name}</p>
-                <p className="truncate" title={`${draft.review.treatment_days} treatment days · review ${dmy(draft.review.review_date)}`}>
-                  {draft.review.treatment_days} treatment days · review {dmy(draft.review.review_date)}
-                </p>
-              </div>
-              <button onClick={() => setDraft(null)} aria-label="Close review" className="shrink-0 rounded-lg border-2 border-orange-200 bg-orange-100 p-2 text-orange-600 hover:bg-orange-200" data-testid="hp-review-close">
+          <div className="relative flex h-[650px] max-h-[92vh] w-full max-w-[875px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4 text-xs font-light uppercase text-slate-400">
+              <p className="min-w-0 flex-1 truncate" data-testid="hp-review-modal-title" title={`${draft.review.lead_name} - ${draft.review.treatment_days} treatment days · review ${dmy(draft.review.review_date)}`}>
+                {draft.review.lead_name} - {draft.review.treatment_days} treatment days · review {dmy(draft.review.review_date)}
+              </p>
+              <span className="shrink-0 whitespace-nowrap">Write Review</span>
+              <button onClick={() => setDraft(null)} aria-label="Close review" className="shrink-0 p-2 text-orange-500 hover:text-orange-600" data-testid="hp-review-close">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -575,7 +564,22 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
               ))}
             </div>
 
-            <div className={`flex-1 space-y-4 overflow-y-auto p-5 ${draftTab === "write" ? "" : "hidden"}`}>
+            <div className={`min-h-0 flex-1 space-y-4 overflow-y-auto p-5 ${!reviewDone ? "pb-20" : ""} ${draftTab === "write" ? "" : "hidden"}`}>
+              {!reviewDone && (
+                <div>
+                  <label htmlFor="hp-review-notes" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Review Notes *</label>
+                  <textarea
+                    id="hp-review-notes"
+                    rows={5}
+                    placeholder="Review Notes *"
+                    aria-required="true"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400"
+                    value={draft.head_physio_notes}
+                    onChange={(e) => setDraft({ ...draft, head_physio_notes: e.target.value })}
+                    data-testid="hp-review-notes"
+                  />
+                </div>
+              )}
               {draft.review.reason && (
                 <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Reason for Review</p>
@@ -603,7 +607,7 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Weekly Reviews</p>
                 {weekInfo.weeks.map(weekCard)}
               </div>
-              {reviewDone ? (
+              {reviewDone && (
                 <>
                   {/* What was written, read back. An empty textarea over a finished review
                       says nothing was written and invites somebody to write it again. */}
@@ -628,26 +632,10 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
                     {draft.review.completed_at ? ` · ${dmy(draft.review.completed_at)}` : ""}
                   </p>
                 </>
-              ) : (
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Review Notes *</label>
-                  <textarea
-                    rows={5}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400"
-                    value={draft.head_physio_notes}
-                    onChange={(e) => setDraft({ ...draft, head_physio_notes: e.target.value })}
-                    data-testid="hp-review-notes"
-                  />
-                  <div className="mt-3 flex justify-end">
-                    <Button className="bg-emerald-600 text-white hover:bg-emerald-700" onClick={submit} disabled={saving} data-testid="hp-review-submit">
-                      {saving ? "Saving..." : "Complete Review"}
-                    </Button>
-                  </div>
-                </div>
               )}
             </div>
 
-            <div className={`flex-1 overflow-y-auto p-5 ${draftTab === "days" ? "" : "hidden"}`} data-testid="hp-review-days">
+            <div className={`min-h-0 flex-1 overflow-y-auto p-5 ${!reviewDone ? "pb-20" : ""} ${draftTab === "days" ? "" : "hidden"}`} data-testid="hp-review-days">
               {sessionState.loading ? (
                 <p className="py-10 text-center text-sm text-slate-400">Loading treatment days...</p>
               ) : dayBook.weeks.length === 0 ? (
@@ -778,12 +766,15 @@ export const HeadPhysioReviewTab = ({ branchId = null, headChief = false, select
                 Mounted rather than rendered on click, so the tab can carry its count
                 before anyone opens it — and left listing every kind, because a document
                 worth reading before writing a review is not only the ones filed as
-                general. Editable: this board is only ever on screen for the Consultant,
-                who is one of the three roles the documents API takes writes from. */}
-            <div className={`flex-1 overflow-y-auto p-5 ${draftTab === "documents" ? "" : "hidden"}`} data-testid="hp-review-documents">
-              <LeadDocuments leadId={draft.review.lead_id} kind="" canEdit onChanged={setDocCount} />
+                general. This popup presents the documents for viewing. */}
+            <div className={`min-h-0 flex-1 overflow-y-auto p-5 ${!reviewDone ? "pb-20" : ""} ${draftTab === "documents" ? "" : "hidden"}`} data-testid="hp-review-documents">
+              <LeadDocuments leadId={draft.review.lead_id} kind="" canEdit={false} onChanged={setDocCount} />
             </div>
-
+            {!reviewDone && (
+              <Button className="absolute bottom-5 right-5 bg-emerald-600 text-white shadow-lg hover:bg-emerald-700" onClick={submit} disabled={saving} data-testid="hp-review-submit">
+                {saving ? "Saving..." : "Complete Review"}
+              </Button>
+            )}
           </div>
         </div>
       )}
