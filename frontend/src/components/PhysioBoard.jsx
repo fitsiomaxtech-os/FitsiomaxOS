@@ -708,17 +708,11 @@ function TreatmentTab({ physioId, onCountChange, toolbarSlot, scope = "all", squ
   const countFor = (date) => sessions.filter((s) => (s.slot_time || "").startsWith(date)).length;
 
   // Meta Ads-style date filter for the summary tile only — separate from the week
-  // strip below, which always keeps its own single selected day. Defaults to Today
-  // rather than Overall, same as the week strip's own default. Picking a preset
-  // whose range is a single day (Today, Yesterday, an exact calendar date) also
+  // strip below, which always keeps its own single selected day. Starts empty (the
+  // summary shows Overall) and only filters once a date is picked by hand. Picking a
+  // preset whose range is a single day (Today, Yesterday, an exact calendar date) also
   // jumps the week strip there, since there's no ambiguity about which day to show.
-  const [filterValue, setFilterValue] = useState(() => {
-    const from = new Date();
-    from.setHours(0, 0, 0, 0);
-    const to = new Date();
-    to.setHours(23, 59, 59, 999);
-    return { key: "today", label: "Today", from, to };
-  });
+  const [filterValue, setFilterValue] = useState(null);
   const [filterSessions, setFilterSessions] = useState([]);
 
   const handleFilterChange = (next) => {
