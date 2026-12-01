@@ -3913,9 +3913,7 @@ function PhysioTreatmentPicker({ options, value, onChange, testPrefix, usage }) 
             </div>
           ))}
         </div>
-      ) : (
-        <p className="mt-1.5 text-[11px] text-slate-400">Tick every treatment given in this session. Optional.</p>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -4071,7 +4069,7 @@ function CompleteSessionModal({ session, onClose, onDone, sessions }) {
                   -- see the picker's own note -- so nothing here gates the button. */}
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-600">
-                  Physio Treatment <span className="font-normal text-slate-400">(from Services and Products)</span>
+                  Physio Treatment
                 </label>
                 <PhysioTreatmentPicker
                   options={physioTypes}
@@ -4089,7 +4087,7 @@ function CompleteSessionModal({ session, onClose, onDone, sessions }) {
               {isRehab ? (
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Rehab Remarks <span className="font-normal text-slate-400">(visible to patient)</span>
+                    Rehab Remarks <span className="text-rose-600">*</span>
                   </label>
                   <textarea
                     value={rehabRemarks}
@@ -4103,7 +4101,7 @@ function CompleteSessionModal({ session, onClose, onDone, sessions }) {
               ) : (
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Treatment Remarks <span className="font-normal text-slate-400">(visible to patient)</span>
+                    Treatment Remarks <span className="text-rose-600">*</span>
                   </label>
                   <textarea
                     value={remarks}
@@ -4116,9 +4114,6 @@ function CompleteSessionModal({ session, onClose, onDone, sessions }) {
                 </div>
               )}
 
-              {/* Said before the press rather than after: the button stays disabled until
-                  the box above has something in it. */}
-              <p className="text-[11px] text-slate-400" data-testid="session-remarks-hint">Required.</p>
             </>
           )}
         </div>
