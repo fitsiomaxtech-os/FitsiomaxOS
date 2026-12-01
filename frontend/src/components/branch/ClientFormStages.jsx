@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Eye, Loader2, Printer, X } from "lucide-react";
 import { ThemedSelect } from "@/components/ui/themed-select";
+import { SelectOrType } from "@/components/ui/select-or-type";
 import { MilkDateInput } from "@/components/ui/milk-calendar";
 import { SpellTextarea } from "@/components/ui/spell-textarea";
 import { PAPER_BRANCHES, sameBranch, todayIso } from "@/components/branch/ConsultationFormSheets";
@@ -110,6 +111,9 @@ const check = (stage, d) => {
 };
 // Where a failed Next takes the client: the first box with an error, in form order.
 const FIELD_IDS = { name: "cs-name", contact_no: "cs-contact", mail_id: "cs-mail", place: "cs-place", branch: "cs-branch-first", age: "cs-age" };
+
+// The Source dropdown; "Type manually…" sits above these for any other channel.
+const SOURCE_OPTIONS = ["Meta", "SEO", "Referral", "Walk-In", "Website", "Instagram", "WhatsApp"];
 
 const boxCls = "w-full rounded-[8px] border bg-white px-4 text-[15px] text-slate-800 outline-none placeholder:text-[#8a93b8] focus:ring-2";
 const box = (bad) => `${boxCls} ${bad ? "border-rose-300 focus:border-rose-400 focus:ring-rose-100" : "border-[#c7cdea] focus:border-[#0066ff] focus:ring-[#0066ff]/15"}`;
@@ -578,7 +582,17 @@ export const ClientFormStages = ({ form, branches: liveBranches, sending = false
             {view === 2 && (
               <>
                 <Text id="cs-age" label="Age" inputMode="numeric" value={d.age} onChange={(v) => set("age")(v.replace(/\D/g, "").slice(0, 3))} error={err("age")} />
-                <Text id="cs-source" label="Source" maxLength={100} value={d.source_of_reference} onChange={set("source_of_reference")} />
+                <Field label="Source" htmlFor="cs-source">
+                  <SelectOrType
+                    options={SOURCE_OPTIONS}
+                    value={d.source_of_reference}
+                    onChange={(v) => set("source_of_reference")(v.slice(0, 100))}
+                    placeholder="Select source"
+                    manualPlaceholder="Type the source"
+                    className="!h-10 !rounded-[8px] !border-[#c7cdea] !px-4 !text-[15px] !shadow-none"
+                    testid="client-stage-cs-source"
+                  />
+                </Field>
                 <Text id="cs-job" label="Nature of Job" maxLength={100} value={d.nature_of_job} onChange={set("nature_of_job")} />
                 <Field label="Date" htmlFor="cs-date">
                   <MilkDateInput
